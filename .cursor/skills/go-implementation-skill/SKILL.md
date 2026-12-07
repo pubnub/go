@@ -281,6 +281,7 @@ Reply in chat only; do not write summary files. Lead with the outcome. Spell out
 ### Next steps
 - The changes are uncommitted on the current branch `<branch>`. Staging, committing, and pushing are left to the user.
 - Offer the `pr-description` skill for the PR title and body.
+- Offer `go-improve-factory` when the user wants this same conversation judged for factory changes. Do not run it unless they ask.
 ```
 
 ## Stop and ask

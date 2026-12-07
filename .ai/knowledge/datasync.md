@@ -2,6 +2,8 @@
 
 Conventions for the DataSync data-plane API. Confirm details against current code. Per-endpoint godoc already describes each builder — follow peers in `datasync_*.go` rather than inventing a new shape.
 
+When a ticket changes a request or response and this note still describes the old shape, read that operation in `pubnub/pn-objects-v4` `docs/v4-data.yaml`. Public REST docs and the docs-repo snapshot (`datasync_local`; its SOURCE.md records the copied commit) lag that file.
+
 Shared endpoint, error, and test rules still apply: [endpoints.md](endpoints.md), [errors.md](errors.md), [testing.md](testing.md).
 
 ## Surface
