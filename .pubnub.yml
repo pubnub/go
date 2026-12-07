@@ -1,6 +1,13 @@
 ---
-version: v10.2.0
+version: v10.3.0
 changelog:
+  - date: 2026-12-07
+    version: v10.3.0
+    changes:
+      - type: feature
+        text: "`SetEntity`, `SetUser`, `SetChannel`, `SetRelationship`, and `SetMembership` accept optional class and participant fields on PUT. Sending them creates a missing resource; omitting them still replaces the resource and makes no identity assertion."
+      - type: feature
+        text: "Relationship and membership delete events on `PNDataSyncEventResult` include the linked resource IDs. A relationship delete sets `EntityAID` and `EntityBID`, and a membership delete sets `ChannelID` and `UserID`."
   - date: 2026-11-02
     version: v10.2.0
     changes:
@@ -933,7 +940,7 @@ sdks:
             distribution-type: package
             distribution-repository: GitHub
             package-name: Go
-            location: https://github.com/pubnub/go/releases/tag/v10.2.0
+            location: https://github.com/pubnub/go/releases/tag/v10.3.0
             requires:
               -
                 name: "Go"

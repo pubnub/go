@@ -18,7 +18,7 @@ import (
 // Default constants
 const (
 	// Version :the version of the SDK
-	Version = "10.2.0"
+	Version = "10.3.0"
 	// MaxSequence for publish messages
 	MaxSequence = 65535
 )
