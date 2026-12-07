@@ -1,3 +1,10 @@
+## v10.3.0
+December 07 2026
+
+#### Added
+- `SetEntity`, `SetUser`, `SetChannel`, `SetRelationship`, and `SetMembership` accept optional class and participant fields on PUT. Sending them creates a missing resource; omitting them still replaces the resource and makes no identity assertion.
+- Relationship and membership delete events on `PNDataSyncEventResult` include the linked resource IDs. A relationship delete sets `EntityAID` and `EntityBID`, and a membership delete sets `ChannelID` and `UserID`.
+
 ## v10.2.0
 November 02 2026
 
