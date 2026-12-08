@@ -43,8 +43,10 @@ func TestDataSyncLiveEventsEntityLifecycle(t *testing.T) {
 	})
 	assert.Equal(t, dsEntityClass, updateEv.ClassName)
 
-	current := h.adminGetEntity(id)
-	_, status, err = h.client.DataSync.RemoveEntity().ID(id).IfMatchETag(current.ETag).Execute()
+	current, readStatus, readErr := h.client.DataSync.GetEntity().ID(id).Execute()
+	assert.Nil(t, readErr)
+	assert.Equal(t, 200, readStatus.StatusCode)
+	_, status, err = h.client.DataSync.RemoveEntity().ID(id).IfMatchETag(current.Data.ETag).Execute()
 	assert.Nil(t, err)
 	assert.Equal(t, 200, status.StatusCode)
 

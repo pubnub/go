@@ -214,7 +214,7 @@ func TestDataSyncLiveMembershipCascadeOnUserRemove(t *testing.T) {
 	h.createGlobalChannel(h.admin, chID, globalChannelPayload(), "")
 	mem := h.createMembership(h.client, dsNewID("mem"), userID, chID, nil, "")
 
-	_, status, err := h.client.DataSync.RemoveUser().ID(userID).IfMatchETag(user.ETag).Execute()
+	_, status, err := h.admin.DataSync.RemoveUser().ID(userID).IfMatchETag(user.ETag).Execute()
 	assert.Nil(t, err)
 	assert.Equal(t, 200, status.StatusCode)
 
@@ -231,7 +231,7 @@ func TestDataSyncLiveMembershipCascadeOnChannelRemove(t *testing.T) {
 	ch := h.createGlobalChannel(h.admin, chID, globalChannelPayload(), "")
 	mem := h.createMembership(h.client, dsNewID("mem"), userID, chID, nil, "")
 
-	_, status, err := h.client.DataSync.RemoveChannel().ID(chID).IfMatchETag(ch.ETag).Execute()
+	_, status, err := h.admin.DataSync.RemoveChannel().ID(chID).IfMatchETag(ch.ETag).Execute()
 	assert.Nil(t, err)
 	assert.Equal(t, 200, status.StatusCode)
 

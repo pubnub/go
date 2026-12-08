@@ -225,7 +225,7 @@ func TestDataSyncLiveEntityRemoveCascadeRelationships(t *testing.T) {
 	rel := h.createRelationship(h.client, dsNewID("rel"), aID, bID, adminRelPayload(), "")
 
 	entity := h.adminGetEntity(aID)
-	_, status, err := h.client.DataSync.RemoveEntity().ID(aID).IfMatchETag(entity.ETag).Execute()
+	_, status, err := h.admin.DataSync.RemoveEntity().ID(aID).IfMatchETag(entity.ETag).Execute()
 	assert.Nil(t, err)
 	assert.Equal(t, 200, status.StatusCode)
 
