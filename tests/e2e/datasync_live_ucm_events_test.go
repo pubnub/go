@@ -27,9 +27,9 @@ func TestDataSyncLiveEventsUserLifecycle(t *testing.T) {
 	assert.Equal(t, dsClassVersion, createEv.ClassVersion)
 	assert.Equal(t, "Alpha", createEv.Entity.Payload["displayName"])
 
-	projected, readStatus, readErr := h.client.DataSync.GetUser().ID(id).Execute()
-	assert.Nil(t, readErr)
-	assert.Equal(t, 200, readStatus.StatusCode)
+	// Signed create and this token resolve to different views, so the create
+	// response tag cannot condition the token client's update.
+	projected := waitUser(t, h.client, id)
 	_, status, err := h.client.DataSync.UpdateUser().
 		ID(id).
 		IfMatchETag(projected.Data.ETag).
@@ -46,9 +46,7 @@ func TestDataSyncLiveEventsUserLifecycle(t *testing.T) {
 	})
 	assert.Equal(t, dsGoE2EUserClass, updateEv.ClassName)
 
-	current, readStatus, readErr := h.client.DataSync.GetUser().ID(id).Execute()
-	assert.Nil(t, readErr)
-	assert.Equal(t, 200, readStatus.StatusCode)
+	current := waitUser(t, h.client, id)
 	_, status, err = h.client.DataSync.RemoveUser().ID(id).IfMatchETag(current.Data.ETag).Execute()
 	assert.Nil(t, err)
 	assert.Equal(t, 200, status.StatusCode)
@@ -145,9 +143,7 @@ func TestDataSyncLiveEventsChannelLifecycle(t *testing.T) {
 			ev.Entity.Payload["topic"] == "LiveUpdated"
 	})
 
-	current, readStatus, readErr := h.client.DataSync.GetChannel().ID(id).Execute()
-	assert.Nil(t, readErr)
-	assert.Equal(t, 200, readStatus.StatusCode)
+	current := waitChannel(t, h.client, id)
 	_, status, err = h.client.DataSync.RemoveChannel().ID(id).IfMatchETag(current.Data.ETag).Execute()
 	assert.Nil(t, err)
 	assert.Equal(t, 200, status.StatusCode)
@@ -168,7 +164,7 @@ func TestDataSyncLiveEventsGlobalUser(t *testing.T) {
 	id := dsNewID("gusr")
 	sub := h.subscribeDataSync([]string{id, "__admin__" + id})
 
-	created := h.createGlobalUser(h.admin, id, globalUserPayload(), "")
+	h.createGlobalUser(h.admin, id, globalUserPayload(), "")
 	createEv := waitDSEvent(t, sub.events, func(ev *pubnub.PNDataSyncEventResult) bool {
 		return ev.Event == pubnub.PNDataSyncEventCreate &&
 			ev.Type == pubnub.PNDataSyncEventTypeUser &&
@@ -177,7 +173,10 @@ func TestDataSyncLiveEventsGlobalUser(t *testing.T) {
 	assert.Equal(t, dsUserClass, createEv.ClassName)
 	assert.Equal(t, pubnub.PNEntityClassLevelGlobal, createEv.ClassLevel)
 
-	_, status, err := h.admin.DataSync.RemoveUser().ID(id).IfMatchETag(created.ETag).Execute()
+	// Global User only has __default__, and the signed create is still a
+	// different view from the token client.
+	current := waitUser(t, h.client, id)
+	_, status, err := h.client.DataSync.RemoveUser().ID(id).IfMatchETag(current.Data.ETag).Execute()
 	assert.Nil(t, err)
 	assert.Equal(t, 200, status.StatusCode)
 

@@ -176,15 +176,6 @@ func (h *dsLive) adminGetUser(id string) *pubnub.PNEntity {
 	return &res.Data
 }
 
-func (h *dsLive) adminGetChannel(id string) *pubnub.PNEntity {
-	h.t.Helper()
-	res, st, err := h.admin.DataSync.GetChannel().ID(id).Execute()
-	if err != nil || res == nil {
-		h.t.Fatalf("admin GetChannel %s: err=%v status=%d body=%s", id, err, st.StatusCode, st.OriginalResponse)
-	}
-	return &res.Data
-}
-
 func (h *dsLive) adminGetMembership(id string) *pubnub.PNDataSyncMembership {
 	h.t.Helper()
 	res, st, err := h.admin.DataSync.GetMembership().ID(id).Execute()
