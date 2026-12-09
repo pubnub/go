@@ -1,6 +1,9 @@
 ## v10.3.1
 December 09 2026
 
+#### Fixed
+- Live DataSync lifecycle and cascade tests now read the ETag for `IfMatchETag` through the same token client that performs the update or remove. The admin client sees a different version of the object with a different ETag, so its create or read tags are no longer reused for token-client writes.
+
 ## v10.3.0
 December 07 2026
 
