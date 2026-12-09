@@ -591,6 +591,15 @@ func waitUser(t *testing.T, pn *pubnub.PubNub, id string) *pubnub.PNUserResponse
 		})
 }
 
+func waitEntity(t *testing.T, pn *pubnub.PubNub, id string) *pubnub.PNEntityResponse {
+	t.Helper()
+	return waitPointRead(t, fmt.Sprintf("GetEntity %s is visible", id),
+		func(r *pubnub.PNEntityResponse) bool { return r != nil },
+		func() (*pubnub.PNEntityResponse, pubnub.StatusResponse, error) {
+			return pn.DataSync.GetEntity().ID(id).Execute()
+		})
+}
+
 func waitChannel(t *testing.T, pn *pubnub.PubNub, id string) *pubnub.PNDataSyncChannelResponse {
 	t.Helper()
 	return waitPointRead(t, fmt.Sprintf("GetChannel %s is visible", id),

@@ -43,8 +43,10 @@ func TestDataSyncLiveEventsEntityLifecycle(t *testing.T) {
 	})
 	assert.Equal(t, dsEntityClass, updateEv.ClassName)
 
-	current := h.adminGetEntity(id)
-	_, status, err = h.client.DataSync.RemoveEntity().ID(id).IfMatchETag(current.ETag).Execute()
+	// The update above changed the tag. Re-read with the client that deletes;
+	// the signed view's tag is a different value.
+	current := waitEntity(t, h.client, id)
+	_, status, err = h.client.DataSync.RemoveEntity().ID(id).IfMatchETag(current.Data.ETag).Execute()
 	assert.Nil(t, err)
 	assert.Equal(t, 200, status.StatusCode)
 

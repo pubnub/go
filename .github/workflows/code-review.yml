@@ -41,7 +41,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: pubnub/client-engineering-deployment-tools
-          ref: feat/code-review
+          ref: master
           token: ${{ secrets.GH_TOKEN }}
           path: .github/.release/actions
           persist-credentials: false
@@ -73,7 +73,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: pubnub/client-engineering-deployment-tools
-          ref: feat/code-review
+          ref: master
           token: ${{ secrets.GH_TOKEN }}
           path: .github/.release/actions
           persist-credentials: false
