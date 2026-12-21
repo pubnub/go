@@ -1,18 +1,20 @@
 ---
 name: go-implementation-skill
 description: >-
-  Implement a PubNub Go SDK Jira task end to end: analyse the ticket, the
-  user's description, and optional spec documents; read the SDK peers and
-  .ai/knowledge notes; ask for missing details; implement in SDK style; write
-  and run tests; then run up to 5 fresh go-pr-review subagent loops, fixing
-  verified findings; finish with a summary. Use when the user invokes
+  Implement a PubNub Go SDK change end to end from instructions: a written
+  description, a Jira ticket, documentation, or a combination. Read the SDK
+  peers and .ai/knowledge notes; ask for missing details. Simple tasks (the
+  default) continue after a short plan. Advanced or complex tasks stop after
+  the plan until the user agrees or asks for changes. Then implement in SDK
+  style, write and run tests, run up to 5 fresh go-pr-review subagent loops,
+  fix verified findings, and finish with a summary. Use when the user invokes
   go-implementation-skill (for example "Use go-implementation-skill") or asks
-  to implement a Jira ticket such as CLEN-1234 in this SDK.
+  to implement a task or a Jira ticket such as CLEN-1234 in this SDK.
 ---
 
 # Go SDK implementation
 
-Take one Jira task from ticket to a reviewed, tested change on the working tree. Do not open a PR or write to Jira unless the user asks.
+Take one task from instructions to a reviewed, tested change on the working tree. A Jira ticket is optional. Do not open a PR or write to Jira unless the user asks.
 
 ## Git
 
@@ -27,12 +29,18 @@ Work on the current local branch, in the exact state it is in: its commits, inde
 
 | Input | Required | Forms |
 |-------|----------|-------|
-| Jira task | Yes | Key (`CLEN-1234`) or issue URL |
-| Description | Yes | Free text in the invocation: scope, intent, constraints |
+| Instructions | Yes | At least one source that states the work. See below. |
+| Jira task | No | Key (`CLEN-1234`) or issue URL. When present, fetch it in Step 1. |
+| Description | No | Free text in the invocation: scope, intent, constraints |
 | Documentation | No | File path, URL, Confluence page, or pasted spec with details and requirements |
+| Complexity | No | `simple` (default), or `advanced` / `complex` |
 
-- No Jira task: stop and ask for it.
-- No description: ask once whether the ticket alone is the full specification.
+Instructions are the description, a Jira task, documentation that states what to build, or any combination. At least one of those must be present.
+
+- None of them: stop and ask what to implement. Do not start Step 1.
+- Jira only: the ticket is the specification. Do not ask for a separate description.
+- Description or documentation only: that text is the specification. Skip the Jira fetch.
+- Complexity is `simple` unless the user marks the task `advanced` or `complex`, or sets this input. Do not upgrade the task because the change looks large.
 - Sources disagree (ticket vs description vs documentation vs in-repo peers): list each conflict as a question in Step 2. Do not pick a side silently.
 
 ## Progress
@@ -40,19 +48,20 @@ Work on the current local branch, in the exact state it is in: its commits, inde
 Copy this checklist and keep it current:
 
 ```
-- [ ] Step 1: Analyse task, docs, SDK peers, knowledge notes
-- [ ] Step 2: Clarify gaps, agree plan
-- [ ] Step 3: Implement
-- [ ] Step 4: Tests written and passing
-- [ ] Step 5: Review loop (n/5)
-- [ ] Step 6: Summary
+- [ ] Step 1: Analyse instructions, docs, SDK peers, knowledge notes
+- [ ] Step 2: Clarify gaps
+- [ ] Step 3: Plan (advanced or complex only; otherwise skip)
+- [ ] Step 4: Implement
+- [ ] Step 5: Tests written and passing
+- [ ] Step 6: Review loop (n/5)
+- [ ] Step 7: Summary
 ```
 
 ## Step 1: Analyse
 
 ### Task sources
 
-1. Jira through the `user-atlassian` MCP namespace. Check its status with `GetDynamicTools` first.
+1. Jira, only when the user gave a key or issue URL, through the `user-atlassian` MCP namespace. Check its status with `GetDynamicTools` first. No Jira input: skip this item.
    - Call `getAccessibleAtlassianResources` once and reuse the `cloudId`.
    - `getJiraIssue` with `view: "evidence"` for the description, acceptance criteria, and issue links.
    - `listJiraIssueComments`. Comments often carry later decisions that override the description.
@@ -60,8 +69,8 @@ Copy this checklist and keep it current:
    - Linked Confluence pages through `getConfluenceContent`.
    - Attachments or images the tools cannot read: ask the user for the content.
    - Namespace `needsAuth`: call `mcp_auth` once. Still unavailable: ask the user to paste the ticket.
-2. Documentation input: `Read` for files, `WebFetch` for URLs, Confluence tools for pages.
-3. Write down a numbered requirements list, each item testable: public API, request shape (method, path, query, headers, body), response shape, validation and error behavior, defaults, PAM, events, docs. Step 2, the review prompt, and the summary reuse it.
+2. Description and documentation: `Read` for files, `WebFetch` for URLs, Confluence tools for pages.
+3. Write down a numbered requirements list, each item testable: public API, request shape (method, path, query, headers, body), response shape, validation and error behavior, defaults, PAM, events, docs. Step 2, the plan, the review prompt, and the summary reuse it. Record whether complexity is `simple` or `advanced`.
 
 ### SDK context
 
@@ -89,7 +98,7 @@ Copy this checklist and keep it current:
 
 - `git status --short` and `git branch --show-current`. Work on this branch as it is; see Git.
 - Record the base branch. The default is `master` (`origin/HEAD`). If the current branch was cut from another feature branch, ask which base the review should diff against.
-- Record the uncommitted and untracked files that exist before Step 3 as the baseline. Leave them untouched unless the task requires editing them. Step 5 tells the reviewer which of them are not part of this task.
+- Record the uncommitted and untracked files that exist before Step 4 as the baseline. Leave them untouched unless the task requires editing them. Step 6 tells the reviewer which of them are not part of this task.
 
 ## Step 2: Clarify
 
@@ -109,10 +118,33 @@ Check each item against the sources. Anything not specified and not derivable fr
 How to ask:
 
 - Batch every question into one `AskQuestion` call. Put the recommended option first, based on peers. Ask open-ended questions in text in the same message.
-- Do not start Step 3 while a question that changes API shape, wire format, or behavior is open.
-- With no open questions, post a short plan and continue without waiting: files to add or change, the public API, the tests, and any doc updates. List assumptions explicitly so the user can correct them.
+- Do not start Step 3 or Step 4 while a question that changes API shape, wire format, or behavior is open.
+- Simple task, no open questions: post a short plan and continue to Step 4 without waiting. Name the files to add or change, the public API, the tests, and any doc updates. List assumptions explicitly so the user can correct them. Mark Step 3 skipped.
+- Advanced or complex task, no open questions: do not implement in this turn. Go to Step 3.
 
-## Step 3: Implement
+## Step 3: Plan
+
+Run this step only when complexity is `advanced` or `complex`. Simple tasks skip it and continue to Step 4.
+
+Present the plan in chat. Do not write a plan file. Include:
+
+- The requirements, in words
+- Public API: entry points, setter names, response types
+- Files to add or change, and what each one is for
+- Request and response shape, validation, and error behavior where the task defines them
+- Tests to add, and whether e2e tests or example snippets are in scope
+- Doc updates, or none
+- Assumptions and anything left out of scope
+
+Then stop. Do not start Step 4 in the same turn.
+
+Wait for the user:
+
+- Agreement (`implement`, `go ahead`, `proceed`, `approved`, `looks good`, or an explicit request to run the Implement step): start Step 4.
+- Adjustments: revise the plan, present it again, and wait. Do not implement until the user agrees to the revised plan.
+- A new question that changes API shape, wire format, or behavior: fold it into the plan and wait again.
+
+## Step 4: Implement
 
 ### Implementation rules
 
@@ -129,16 +161,16 @@ Guidelines from the repository owner. They override SDK conventions when the two
 - Validation uses `newValidationError(o, Str…)`. Reuse existing `Str…` constants; add new ones next to their siblings in `pubnub.go`. Never change existing message text.
 - A new operation needs the iota constant appended in its group, a `String()` case, and a telemetry case. Never reorder existing constants. `TestOperationTypeInvariants` fails when the `String()` case is missing or when the Objects constants are reordered, inserted into, or renumbered. Do not add a new constant to `operationStringGaps`.
 - When "unset" differs from the zero value on the wire, track it with a private `set…` flag, as peers do (`setPayload`, `setIfMatchETag`).
-- Public API changes are additive. A change that breaks an existing exported signature or behavior needs explicit approval from Step 2.
+- Public API changes are additive. A change that breaks an existing exported signature or behavior needs explicit approval from Step 2, or from the agreed plan when Step 3 ran.
 - New examples and tests use `NewConfigWithUserId`. Acronyms on new exported identifiers stay `UUID`, `HTTP`, `TLS`, `TTL`.
 - No hardcoded keys, tokens, or secrets. Use `NewDemoConfig`, `tests/stubs`, or environment variables with a skip.
 - New goroutines stop on context cancel and client destroy. Shared maps and listener state stay guarded.
 - Keep the diff scoped to the task: no drive-by refactors, renames, or formatting of untouched code.
 - Do not bump `Version`, edit the changelog, or edit `.pubnub.yml`. Release tooling owns these.
 - Update `README.md` only when the change makes a stated fact or quickstart step false. Update `.ai/knowledge/*` only when the change adds or changes a rule a note states. `go-pr-review` checks both.
-- Format every changed `.go` file with `gofmt -w <files>` before Step 4. The repository's gofmt hook runs only when the turn ends, which is too late for the review loop.
+- Format every changed `.go` file with `gofmt -w <files>` before Step 5. The repository's gofmt hook runs only when the turn ends, which is too late for the review loop.
 
-## Step 4: Test
+## Step 5: Test
 
 ### What to cover
 
@@ -150,7 +182,7 @@ Each behavior the change adds or alters gets a unit test in package `pubnub`, us
 - Unset versus zero-value fields, when the wire format distinguishes them
 - Operation `String()` value and telemetry mapping, when peers test them
 
-Add e2e tests or example snippets only when Step 2 put them in scope. Live tests skip when their keys are unset; follow the peer's skip pattern.
+Add e2e tests or example snippets only when Step 2 put them in scope, or the agreed plan did when Step 3 ran. Live tests skip when their keys are unset; follow the peer's skip pattern.
 
 ### Commands
 
@@ -171,7 +203,7 @@ Add e2e tests or example snippets only when Step 2 put them in scope. Live tests
 
 Order: compile, gofmt, vet, targeted tests, `TestOperationTypeInvariants`, root package, then every other affected package.
 
-- Before Step 5, run `go test -count=1 -run '^TestOperationTypeInvariants$' ./`. The root package run includes it. A narrower `-run` does not. Do not start the review loop when this test fails.
+- Before Step 6, run `go test -count=1 -run '^TestOperationTypeInvariants$' ./`. The root package run includes it. A narrower `-run` does not. Do not start the review loop when this test fails.
 - Do not run `go test ./...`, `go test ...`, `go test .\...`, those arguments via gotestsum, or `make test-coverage`. The preToolUse hook denies those commands. They include `examples/snippets` and `examples/cli`, which CI does not test, and `go test` vet already fails on `examples/snippets/onboarding.go`. Use the package list in the table above.
 - Live tests (e2e and snippets) need keys. Check presence without printing values: `Test-Path .env` and `[bool]$env:PUBLISH_KEY`, plus `DS_PUBLISH_KEY`, `DS_SUBSCRIBE_KEY`, `DS_SECRET_KEY` for DataSync. Without keys, report them as not run; do not count a skip as a pass.
 - CI runs utils, helpers, and e2e with `-race`. When the change touches goroutines or shared state, run `go test -race` on the affected package. If the race detector is unavailable locally (no cgo or gcc), report it as not run.
@@ -187,9 +219,9 @@ Order: compile, gofmt, vet, targeted tests, `TestOperationTypeInvariants`, root 
 4. Failure unrelated to the diff: confirm it touches nothing changed, leave it, and report it as pre-existing.
 5. Same failure after three fix attempts, or fixing it needs a requirement change: stop and ask.
 
-Step 4 is complete when every test in scope passes or is reported with a reason.
+Step 5 is complete when every test in scope passes or is reported with a reason.
 
-## Step 5: Review loop
+## Step 6: Review loop
 
 Each loop is one fresh `go-pr-review` run plus triage. Run at most 5 loops.
 
@@ -200,7 +232,7 @@ Gather these before every loop:
 - Absolute repository path, current branch, and the base from Step 1
 - `git status --porcelain` and `git diff --name-only <base>`. List untracked new files explicitly, because `go-pr-review` ignores untracked files unless told otherwise. Do not stage them to make them visible.
 - Baseline files from Step 1 that this task did not touch
-- The requirements list and the decisions from Step 2
+- The requirements list, the decisions from Step 2, and the agreed plan when Step 3 ran
 
 Launch through `Task` with `subagent_type: "generalPurpose"`, `run_in_background: false`, and description `go-pr-review loop <n>`. Never use `resume`: every loop needs a fresh context. Do not send the implementation reasoning or earlier findings, so each review stays independent.
 
@@ -217,7 +249,7 @@ These untracked files are part of the change and must be reviewed:
 These uncommitted files existed before this task and are not part of the change; ignore them:
 - <path, or "None">
 
-The change implements <JIRA-KEY>: <title>. Judge correctness against these requirements:
+The change implements <JIRA-KEY: title, or the task title when there is no Jira key>. Judge correctness against these requirements:
 <numbered requirements and agreed decisions>
 
 Read-only: do not edit files. Run only Git commands that read (status, diff, log, show). Never run a Git command that changes state: no checkout, switch, branch creation, add, restore, reset, stash, commit, fetch, pull, or push.
@@ -246,12 +278,12 @@ After fixes: gofmt, the targeted tests, and the root package again, then start t
 
 Keep a ledger per loop: the verdict, findings by category, what was fixed, and what was rejected and why.
 
-## Step 6: Summary
+## Step 7: Summary
 
-Reply in chat only; do not write summary files. Lead with the outcome. Spell out requirements in words instead of referring to their numbers.
+Reply in chat only; do not write summary files. Lead with the outcome. Spell out requirements in words instead of referring to their numbers. When there is no Jira key, the heading is `## <task title>`.
 
 ```markdown
-## <JIRA-KEY>: <ticket title>
+## <JIRA-KEY>: <title>
 
 <One or two sentences: what now works, and the final review verdict.>
 
@@ -262,7 +294,7 @@ Reply in chat only; do not write summary files. Lead with the outcome. Spell out
 - `path` — role in the change
 
 ### Decisions and assumptions
-- Answers from Step 2 and any assumption the user did not confirm
+- Answers from Step 2, plan adjustments from Step 3 when that step ran, and any assumption the user did not confirm
 
 ### Tests
 - Added tests and what each group covers
@@ -289,7 +321,7 @@ Reply in chat only; do not write summary files. Lead with the outcome. Spell out
 Ask the user rather than guess when:
 
 - The requirements and the server behavior or a peer contradict each other
-- Fulfilling the task needs a breaking change that Step 2 did not approve
+- Fulfilling the task needs a breaking change that Step 2 did not approve, and that the Step 3 plan did not agree when that step ran
 - A review finding needs a product or API decision
-- Credentials, the ticket, or the documentation are unreachable
-- The work grows beyond the ticket's scope
+- Credentials, a provided ticket, or the documentation are unreachable
+- The work grows beyond the task's scope
