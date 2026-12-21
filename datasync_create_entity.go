@@ -41,6 +41,7 @@ type createEntityBodyData struct {
 	EntityClassLevel   PNEntityClassLevel     `json:"entityClassLevel,omitempty"`
 	Status             string                 `json:"status,omitempty"`
 	Payload            map[string]interface{} `json:"payload,omitempty"`
+	EntityTtlSec       *int                   `json:"entityTtlSec,omitempty"`
 }
 
 // ID sets the optional entity identifier. When omitted the server generates one.
@@ -80,6 +81,15 @@ func (b *createEntityBuilder) Payload(payload map[string]interface{}) *createEnt
 	return b
 }
 
+// EntityTtlSec sets the optional creation-time TTL override in seconds.
+// Valid values are 0 through 315569260. Unset uses the entity class TTL.
+// Zero expires the record immediately. The override applies only on creation.
+func (b *createEntityBuilder) EntityTtlSec(ttl int) *createEntityBuilder {
+	b.opts.EntityTtlSec = ttl
+	b.opts.setEntityTtlSec = true
+	return b
+}
+
 // QueryParam accepts a map, the keys and values of the map are passed as the query string parameters of the URL called by the API.
 func (b *createEntityBuilder) QueryParam(queryParam map[string]string) *createEntityBuilder {
 	b.opts.QueryParam = queryParam
@@ -110,6 +120,9 @@ func (o *createEntityOpts) GetLogParams() map[string]interface{} {
 	if o.Payload != nil {
 		params["Payload"] = fmt.Sprintf("%v", o.Payload)
 	}
+	if o.setEntityTtlSec {
+		params["EntityTtlSec"] = o.EntityTtlSec
+	}
 	return params
 }
 
@@ -134,6 +147,8 @@ type createEntityOpts struct {
 	EntityClassLevel   PNEntityClassLevel
 	Status             string
 	Payload            map[string]interface{}
+	EntityTtlSec       int
+	setEntityTtlSec    bool
 	QueryParam         map[string]string
 
 	Transport http.RoundTripper
@@ -148,6 +163,9 @@ func (o *createEntityOpts) validate() error {
 	}
 	if o.EntityClassVersion < 1 {
 		return newValidationError(o, StrInvalidEntityClassVersion)
+	}
+	if invalidDataSyncEntityTtlSec(o.setEntityTtlSec, o.EntityTtlSec) {
+		return newValidationError(o, StrInvalidEntityTtlSec)
 	}
 	return nil
 }
@@ -171,6 +189,7 @@ func (o *createEntityOpts) buildBody() ([]byte, error) {
 			EntityClassLevel:   o.EntityClassLevel,
 			Status:             o.Status,
 			Payload:            o.Payload,
+			EntityTtlSec:       dataSyncEntityTtlSecField(o.setEntityTtlSec, o.EntityTtlSec),
 		},
 	}
 

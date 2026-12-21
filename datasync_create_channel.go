@@ -37,6 +37,7 @@ type createChannelBodyData struct {
 	EntityClassLevel   PNEntityClassLevel     `json:"entityClassLevel,omitempty"`
 	Status             string                 `json:"status,omitempty"`
 	Payload            map[string]interface{} `json:"payload,omitempty"`
+	EntityTtlSec       *int                   `json:"entityTtlSec,omitempty"`
 }
 
 // ID sets the optional channel identifier. When omitted the server generates one.
@@ -77,6 +78,15 @@ func (b *createChannelBuilder) Payload(payload map[string]interface{}) *createCh
 	return b
 }
 
+// EntityTtlSec sets the optional creation-time TTL override in seconds.
+// Valid values are 0 through 315569260. Unset uses the entity class TTL.
+// Zero expires the record immediately. The override applies only on creation.
+func (b *createChannelBuilder) EntityTtlSec(ttl int) *createChannelBuilder {
+	b.opts.EntityTtlSec = ttl
+	b.opts.setEntityTtlSec = true
+	return b
+}
+
 // QueryParam accepts a map, the keys and values of the map are passed as the query string parameters of the URL called by the API.
 func (b *createChannelBuilder) QueryParam(queryParam map[string]string) *createChannelBuilder {
 	b.opts.QueryParam = queryParam
@@ -109,6 +119,9 @@ func (o *createChannelOpts) GetLogParams() map[string]interface{} {
 	if o.Payload != nil {
 		params["Payload"] = fmt.Sprintf("%v", o.Payload)
 	}
+	if o.setEntityTtlSec {
+		params["EntityTtlSec"] = o.EntityTtlSec
+	}
 	return params
 }
 
@@ -133,6 +146,8 @@ type createChannelOpts struct {
 	EntityClassLevel   PNEntityClassLevel
 	Status             string
 	Payload            map[string]interface{}
+	EntityTtlSec       int
+	setEntityTtlSec    bool
 	QueryParam         map[string]string
 
 	Transport http.RoundTripper
@@ -144,6 +159,9 @@ func (o *createChannelOpts) validate() error {
 	}
 	if o.EntityClassVersion < 1 {
 		return newValidationError(o, StrInvalidEntityClassVersion)
+	}
+	if invalidDataSyncEntityTtlSec(o.setEntityTtlSec, o.EntityTtlSec) {
+		return newValidationError(o, StrInvalidEntityTtlSec)
 	}
 	return nil
 }
@@ -167,6 +185,7 @@ func (o *createChannelOpts) buildBody() ([]byte, error) {
 			EntityClassLevel:   o.EntityClassLevel,
 			Status:             o.Status,
 			Payload:            o.Payload,
+			EntityTtlSec:       dataSyncEntityTtlSecField(o.setEntityTtlSec, o.EntityTtlSec),
 		},
 	}
 

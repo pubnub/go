@@ -117,3 +117,34 @@ func TestSetChannelExecuteValidationError(t *testing.T) {
 	_, _, err := pn.DataSync.SetChannel().EntityClassVersion(1).Execute()
 	assert.Contains(err.Error(), StrMissingChannelID)
 }
+
+func TestSetChannelTtlSecSerialization(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	unset := newSetChannelBuilder(pn).ID("general").EntityClassVersion(1)
+	body, err := unset.opts.buildBody()
+	assert.Nil(err)
+	assert.NotContains(string(body), `"entityTtlSec"`)
+
+	withTTL := newSetChannelBuilder(pn).ID("general").EntityClassVersion(1).EntityTtlSec(86400)
+	body, err = withTTL.opts.buildBody()
+	assert.Nil(err)
+	assert.Contains(string(body), `"entityTtlSec":86400`)
+
+	zero := newSetChannelBuilder(pn).ID("general").EntityClassVersion(1).EntityTtlSec(0)
+	body, err = zero.opts.buildBody()
+	assert.Nil(err)
+	assert.Contains(string(body), `"entityTtlSec":0`)
+}
+
+func TestSetChannelTtlSecValidate(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+	want := "pubnub/validation: pubnub: Set DataSync Channel: " + StrInvalidEntityTtlSec
+
+	assert.Nil(newSetChannelBuilder(pn).ID("general").EntityClassVersion(1).EntityTtlSec(0).opts.validate())
+	assert.Nil(newSetChannelBuilder(pn).ID("general").EntityClassVersion(1).EntityTtlSec(dataSyncMaxEntityTtlSec).opts.validate())
+	assert.Equal(want, newSetChannelBuilder(pn).ID("general").EntityClassVersion(1).EntityTtlSec(-1).opts.validate().Error())
+	assert.Equal(want, newSetChannelBuilder(pn).ID("general").EntityClassVersion(1).EntityTtlSec(dataSyncMaxEntityTtlSec+1).opts.validate().Error())
+}

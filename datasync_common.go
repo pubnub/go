@@ -56,7 +56,23 @@ const (
 	// caller does not specify one. Valid server range is 1-100. Shared by
 	// Entities, Relationships, Users, Channels and Memberships list endpoints.
 	entitiesDefaultLimit = 20
+
+	// dataSyncMaxEntityTtlSec is the inclusive upper bound for a creation-time
+	// entity TTL override, in seconds (approximately 10 years).
+	dataSyncMaxEntityTtlSec = 315569260
 )
+
+func invalidDataSyncEntityTtlSec(set bool, ttl int) bool {
+	return set && (ttl < 0 || ttl > dataSyncMaxEntityTtlSec)
+}
+
+func dataSyncEntityTtlSecField(set bool, ttl int) *int {
+	if !set {
+		return nil
+	}
+	value := ttl
+	return &value
+}
 
 func conflictingDataSyncFilters(filterFast, filter string) bool {
 	return filterFast != "" && filter != ""
@@ -71,14 +87,18 @@ func marshalDataSyncSetBody(versionField string, version int, status string, pay
 
 // marshalDataSyncEntitySetBody encodes a Set (PUT) envelope for an entity, user,
 // or channel. entityClass and entityClassLevel are omitted when empty so a
-// replace makes no class assertion. Payload follows marshalDataSyncSetBody.
-func marshalDataSyncEntitySetBody(version int, entityClass string, entityClassLevel PNEntityClassLevel, status string, payload map[string]interface{}, setPayload bool) ([]byte, error) {
+// replace makes no class assertion. entityTtlSec is omitted unless the setter
+// was called, so an explicit 0 is sent. Payload follows marshalDataSyncSetBody.
+func marshalDataSyncEntitySetBody(version int, entityClass string, entityClassLevel PNEntityClassLevel, status string, payload map[string]interface{}, setPayload bool, entityTtlSec int, setEntityTtlSec bool) ([]byte, error) {
 	fields := map[string]interface{}{}
 	if entityClass != "" {
 		fields["entityClass"] = entityClass
 	}
 	if entityClassLevel != "" {
 		fields["entityClassLevel"] = entityClassLevel
+	}
+	if setEntityTtlSec {
+		fields["entityTtlSec"] = entityTtlSec
 	}
 	return marshalDataSyncSetDocument("entityClassVersion", version, fields, status, payload, setPayload)
 }

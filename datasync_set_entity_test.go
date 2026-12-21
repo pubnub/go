@@ -186,3 +186,34 @@ func TestSetEntityExecuteValidationError(t *testing.T) {
 	_, _, err := pn.DataSync.SetEntity().EntityClassVersion(2).Execute()
 	assert.Contains(err.Error(), StrMissingEntityID)
 }
+
+func TestSetEntityTtlSecSerialization(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	unset := newSetEntityBuilder(pn).ID("entity-abc").EntityClassVersion(1)
+	body, err := unset.opts.buildBody()
+	assert.Nil(err)
+	assert.NotContains(string(body), `"entityTtlSec"`)
+
+	withTTL := newSetEntityBuilder(pn).ID("entity-abc").EntityClassVersion(1).EntityTtlSec(86400)
+	body, err = withTTL.opts.buildBody()
+	assert.Nil(err)
+	assert.Contains(string(body), `"entityTtlSec":86400`)
+
+	zero := newSetEntityBuilder(pn).ID("entity-abc").EntityClassVersion(1).EntityTtlSec(0)
+	body, err = zero.opts.buildBody()
+	assert.Nil(err)
+	assert.Contains(string(body), `"entityTtlSec":0`)
+}
+
+func TestSetEntityTtlSecValidate(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+	want := "pubnub/validation: pubnub: Set Entity: " + StrInvalidEntityTtlSec
+
+	assert.Nil(newSetEntityBuilder(pn).ID("entity-abc").EntityClassVersion(1).EntityTtlSec(0).opts.validate())
+	assert.Nil(newSetEntityBuilder(pn).ID("entity-abc").EntityClassVersion(1).EntityTtlSec(dataSyncMaxEntityTtlSec).opts.validate())
+	assert.Equal(want, newSetEntityBuilder(pn).ID("entity-abc").EntityClassVersion(1).EntityTtlSec(-1).opts.validate().Error())
+	assert.Equal(want, newSetEntityBuilder(pn).ID("entity-abc").EntityClassVersion(1).EntityTtlSec(dataSyncMaxEntityTtlSec+1).opts.validate().Error())
+}

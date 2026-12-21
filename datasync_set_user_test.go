@@ -117,3 +117,34 @@ func TestSetUserExecuteValidationError(t *testing.T) {
 	_, _, err := pn.DataSync.SetUser().EntityClassVersion(1).Execute()
 	assert.Contains(err.Error(), StrMissingUserID)
 }
+
+func TestSetUserTtlSecSerialization(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	unset := newSetUserBuilder(pn).ID("alice").EntityClassVersion(1)
+	body, err := unset.opts.buildBody()
+	assert.Nil(err)
+	assert.NotContains(string(body), `"entityTtlSec"`)
+
+	withTTL := newSetUserBuilder(pn).ID("alice").EntityClassVersion(1).EntityTtlSec(86400)
+	body, err = withTTL.opts.buildBody()
+	assert.Nil(err)
+	assert.Contains(string(body), `"entityTtlSec":86400`)
+
+	zero := newSetUserBuilder(pn).ID("alice").EntityClassVersion(1).EntityTtlSec(0)
+	body, err = zero.opts.buildBody()
+	assert.Nil(err)
+	assert.Contains(string(body), `"entityTtlSec":0`)
+}
+
+func TestSetUserTtlSecValidate(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+	want := "pubnub/validation: pubnub: Set DataSync User: " + StrInvalidEntityTtlSec
+
+	assert.Nil(newSetUserBuilder(pn).ID("alice").EntityClassVersion(1).EntityTtlSec(0).opts.validate())
+	assert.Nil(newSetUserBuilder(pn).ID("alice").EntityClassVersion(1).EntityTtlSec(dataSyncMaxEntityTtlSec).opts.validate())
+	assert.Equal(want, newSetUserBuilder(pn).ID("alice").EntityClassVersion(1).EntityTtlSec(-1).opts.validate().Error())
+	assert.Equal(want, newSetUserBuilder(pn).ID("alice").EntityClassVersion(1).EntityTtlSec(dataSyncMaxEntityTtlSec+1).opts.validate().Error())
+}

@@ -72,6 +72,8 @@ const (
 	StrMissingEntityID = "Missing Entity ID"
 	// StrInvalidEntityClassVersion shows `Invalid Entity Class Version` message
 	StrInvalidEntityClassVersion = "Invalid Entity Class Version: must be >= 1"
+	// StrInvalidEntityTtlSec shows `Invalid Entity TTL` message
+	StrInvalidEntityTtlSec = "Invalid Entity TTL: must be between 0 and 315569260"
 	// StrMissingPatchOperations shows `Missing Patch Operations` message
 	StrMissingPatchOperations = "Missing Patch Operations"
 	// StrMissingRelationshipClass shows `Missing Relationship Class` message
