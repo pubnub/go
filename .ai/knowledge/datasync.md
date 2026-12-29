@@ -49,7 +49,7 @@ List calls require the class name. Class version is sent only when its setter wa
 
 `FilterFast` (query `filter_fast`, strongly consistent, fewer conditions) and `Filter` (query `filter`, eventually consistent, richer expressions) cannot both be set. Validation uses `StrExclusiveDataSyncFilter`. `filter`, `filter_fast`, and `sort` are URL-encoded in `buildURL`.
 
-Pagination is a forward-only cursor: pass `Meta.NextCursor` back as `Cursor` and stop when `HasNext` is false.
+Pagination is bidirectional. Pass `Meta.NextCursor` back as `Cursor` and stop when `HasNext` is false. Pass `Meta.PrevCursor` back as `Cursor` and stop when `HasPrev` is false. The cursor token carries the direction. `HasNext` is exact when paging forward and `HasPrev` is exact when paging back; the other flag is an estimate based on whether the request sent a cursor. The first page has an empty `PrevCursor` and `HasPrev` false. Missing previous-page fields decode to zero values.
 
 `EntityClassLevel` disambiguates classes that share a name: `PNEntityClassLevelGlobal` (`"Global"`) or `PNEntityClassLevelSubKey` (`"SubKey"`).
 

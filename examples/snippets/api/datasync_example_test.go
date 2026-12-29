@@ -192,7 +192,7 @@ func Example_getUsersFilter() {
 }
 
 // snippet.get_users_pagination
-// Example_getUsersPagination demonstrates paging through the user list
+// Example_getUsersPagination demonstrates paging forward and backward through the user list
 func Example_getUsersPagination() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key
@@ -221,13 +221,25 @@ func Example_getUsersPagination() {
 	fmt.Printf("Users page retrieved, status: %d\n", status.StatusCode)
 
 	if res.Meta != nil && res.Meta.HasNext {
-		_, _, err = pn.DataSync.GetUsers().
+		next, _, err := pn.DataSync.GetUsers().
 			Cursor(res.Meta.NextCursor).
 			Limit(20).
 			Execute()
 
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
+			return
+		}
+
+		if next.Meta != nil && next.Meta.HasPrev {
+			_, _, err = pn.DataSync.GetUsers().
+				Cursor(next.Meta.PrevCursor).
+				Limit(20).
+				Execute()
+
+			if err != nil {
+				fmt.Printf("Error: %v\n", err)
+			}
 		}
 	}
 
@@ -507,7 +519,7 @@ func Example_getChannelsFilter() {
 }
 
 // snippet.get_channels_pagination
-// Example_getChannelsPagination demonstrates paging through the channel list
+// Example_getChannelsPagination demonstrates paging forward and backward through the channel list
 func Example_getChannelsPagination() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key
@@ -536,13 +548,25 @@ func Example_getChannelsPagination() {
 	fmt.Printf("Channels page retrieved, status: %d\n", status.StatusCode)
 
 	if res.Meta != nil && res.Meta.HasNext {
-		_, _, err = pn.DataSync.GetChannels().
+		next, _, err := pn.DataSync.GetChannels().
 			Cursor(res.Meta.NextCursor).
 			Limit(20).
 			Execute()
 
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
+			return
+		}
+
+		if next.Meta != nil && next.Meta.HasPrev {
+			_, _, err = pn.DataSync.GetChannels().
+				Cursor(next.Meta.PrevCursor).
+				Limit(20).
+				Execute()
+
+			if err != nil {
+				fmt.Printf("Error: %v\n", err)
+			}
 		}
 	}
 
@@ -859,7 +883,7 @@ func Example_getMembershipsFilter() {
 }
 
 // snippet.get_memberships_pagination
-// Example_getMembershipsPagination demonstrates paging through the membership list
+// Example_getMembershipsPagination demonstrates paging forward and backward through the membership list
 func Example_getMembershipsPagination() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key
@@ -888,13 +912,25 @@ func Example_getMembershipsPagination() {
 	fmt.Printf("Memberships page retrieved, status: %d\n", status.StatusCode)
 
 	if res.Meta != nil && res.Meta.HasNext {
-		_, _, err = pn.DataSync.GetMemberships().
+		next, _, err := pn.DataSync.GetMemberships().
 			Cursor(res.Meta.NextCursor).
 			Limit(20).
 			Execute()
 
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
+			return
+		}
+
+		if next.Meta != nil && next.Meta.HasPrev {
+			_, _, err = pn.DataSync.GetMemberships().
+				Cursor(next.Meta.PrevCursor).
+				Limit(20).
+				Execute()
+
+			if err != nil {
+				fmt.Printf("Error: %v\n", err)
+			}
 		}
 	}
 
@@ -1190,7 +1226,7 @@ func Example_getEntitiesFilter() {
 }
 
 // snippet.get_entities_pagination
-// Example_getEntitiesPagination demonstrates paging through the entity list
+// Example_getEntitiesPagination demonstrates paging forward and backward through the entity list
 func Example_getEntitiesPagination() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key
@@ -1226,7 +1262,7 @@ func Example_getEntitiesPagination() {
 	fmt.Printf("Entities page retrieved, status: %d\n", status.StatusCode)
 
 	if res.Meta != nil && res.Meta.HasNext {
-		_, _, err = pn.DataSync.GetEntities().
+		next, _, err := pn.DataSync.GetEntities().
 			EntityClass("product").
 			Cursor(res.Meta.NextCursor).
 			Limit(20).
@@ -1234,6 +1270,19 @@ func Example_getEntitiesPagination() {
 
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
+			return
+		}
+
+		if next.Meta != nil && next.Meta.HasPrev {
+			_, _, err = pn.DataSync.GetEntities().
+				EntityClass("product").
+				Cursor(next.Meta.PrevCursor).
+				Limit(20).
+				Execute()
+
+			if err != nil {
+				fmt.Printf("Error: %v\n", err)
+			}
 		}
 	}
 }
@@ -1710,7 +1759,7 @@ func Example_getRelationshipsFilter() {
 }
 
 // snippet.get_relationships_pagination
-// Example_getRelationshipsPagination demonstrates paging through the relationship list
+// Example_getRelationshipsPagination demonstrates paging forward and backward through the relationship list
 func Example_getRelationshipsPagination() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key
@@ -1761,7 +1810,7 @@ func Example_getRelationshipsPagination() {
 	fmt.Printf("Relationships page retrieved, status: %d\n", status.StatusCode)
 
 	if res.Meta != nil && res.Meta.HasNext {
-		_, _, err = pn.DataSync.GetRelationships().
+		next, _, err := pn.DataSync.GetRelationships().
 			RelationshipClass("ProductOwner").
 			Cursor(res.Meta.NextCursor).
 			Limit(20).
@@ -1769,6 +1818,19 @@ func Example_getRelationshipsPagination() {
 
 		if err != nil {
 			fmt.Printf("Error: %v\n", err)
+			return
+		}
+
+		if next.Meta != nil && next.Meta.HasPrev {
+			_, _, err = pn.DataSync.GetRelationships().
+				RelationshipClass("ProductOwner").
+				Cursor(next.Meta.PrevCursor).
+				Limit(20).
+				Execute()
+
+			if err != nil {
+				fmt.Printf("Error: %v\n", err)
+			}
 		}
 	}
 }

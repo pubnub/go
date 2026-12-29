@@ -181,6 +181,46 @@ func TestDataSyncLiveUCMQuery(t *testing.T) {
 		assert.Len(t, seen, 8)
 	})
 
+	t.Run("UserBidirectionalPagination", func(t *testing.T) {
+		list := func(cursor string) *pubnub.PNUsersResponse {
+			b := h.client.DataSync.GetUsers().
+				EntityClass(dsGoE2EUserClass).
+				EntityClassLevel(pubnub.PNEntityClassLevelSubKey).
+				FilterFast(nameLike).
+				Sort([]string{"score"}).
+				Limit(2)
+			if cursor != "" {
+				b = b.Cursor(cursor)
+			}
+			res, status, err := b.Execute()
+			assert.Nil(t, err)
+			assert.Equal(t, 200, status.StatusCode)
+			assert.NotNil(t, res)
+			return res
+		}
+
+		first := list("")
+		assertFirstPagePrevMeta(t, first.Meta)
+		assert.True(t, first.Meta.HasNext)
+		assert.NotEmpty(t, first.Meta.NextCursor)
+		firstIDs := dsEntityIDs(first.Data)
+
+		second := list(first.Meta.NextCursor)
+		assert.NotNil(t, second.Meta)
+		assert.NotEmpty(t, second.Meta.PrevCursor)
+		secondIDs := dsEntityIDs(second.Data)
+		assert.NotEqual(t, firstIDs, secondIDs)
+
+		back := list(second.Meta.PrevCursor)
+		assert.Equal(t, firstIDs, dsEntityIDs(back.Data))
+		assert.NotNil(t, back.Meta)
+		assert.False(t, back.Meta.HasPrev)
+		assert.NotEmpty(t, back.Meta.NextCursor)
+
+		again := list(back.Meta.NextCursor)
+		assert.Equal(t, secondIDs, dsEntityIDs(again.Data))
+	})
+
 	t.Run("UserFilterFastSimpleAndFull", func(t *testing.T) {
 		tools := waitUsersFilterFast(t, h.client, dsGoE2EUserClass, pubnub.PNEntityClassLevelSubKey,
 			fmt.Sprintf(`category == "tools" && %s`, nameLike), 4)
@@ -302,6 +342,46 @@ func TestDataSyncLiveUCMQuery(t *testing.T) {
 		assert.Len(t, seen, 8)
 	})
 
+	t.Run("ChannelBidirectionalPagination", func(t *testing.T) {
+		list := func(cursor string) *pubnub.PNDataSyncChannelsResponse {
+			b := h.client.DataSync.GetChannels().
+				EntityClass(dsGoE2EChannelClass).
+				EntityClassLevel(pubnub.PNEntityClassLevelSubKey).
+				FilterFast(topicLike).
+				Sort([]string{"capacity"}).
+				Limit(2)
+			if cursor != "" {
+				b = b.Cursor(cursor)
+			}
+			res, status, err := b.Execute()
+			assert.Nil(t, err)
+			assert.Equal(t, 200, status.StatusCode)
+			assert.NotNil(t, res)
+			return res
+		}
+
+		first := list("")
+		assertFirstPagePrevMeta(t, first.Meta)
+		assert.True(t, first.Meta.HasNext)
+		assert.NotEmpty(t, first.Meta.NextCursor)
+		firstIDs := dsEntityIDs(first.Data)
+
+		second := list(first.Meta.NextCursor)
+		assert.NotNil(t, second.Meta)
+		assert.NotEmpty(t, second.Meta.PrevCursor)
+		secondIDs := dsEntityIDs(second.Data)
+		assert.NotEqual(t, firstIDs, secondIDs)
+
+		back := list(second.Meta.PrevCursor)
+		assert.Equal(t, firstIDs, dsEntityIDs(back.Data))
+		assert.NotNil(t, back.Meta)
+		assert.False(t, back.Meta.HasPrev)
+		assert.NotEmpty(t, back.Meta.NextCursor)
+
+		again := list(back.Meta.NextCursor)
+		assert.Equal(t, secondIDs, dsEntityIDs(again.Data))
+	})
+
 	t.Run("ChannelFilterFastSimpleAndFull", func(t *testing.T) {
 		tools := waitChannelsFilterFast(t, h.client, dsGoE2EChannelClass, pubnub.PNEntityClassLevelSubKey,
 			fmt.Sprintf(`category == "tools" && %s`, topicLike), 4)
@@ -388,5 +468,40 @@ func TestDataSyncLiveUCMQuery(t *testing.T) {
 			cursor = res.Meta.NextCursor
 		}
 		assert.Equal(t, 2, seen)
+
+		list := func(cursor string) *pubnub.PNDataSyncMembershipsResponse {
+			b := h.client.DataSync.GetMemberships().
+				ChannelID(c.gChannels[0].ID).
+				Limit(1)
+			if cursor != "" {
+				b = b.Cursor(cursor)
+			}
+			page, pageStatus, pageErr := b.Execute()
+			assert.Nil(t, pageErr)
+			assert.Equal(t, 200, pageStatus.StatusCode)
+			assert.NotNil(t, page)
+			return page
+		}
+
+		first := list("")
+		assertFirstPagePrevMeta(t, first.Meta)
+		assert.True(t, first.Meta.HasNext)
+		assert.NotEmpty(t, first.Meta.NextCursor)
+		firstIDs := dsMembershipIDs(first.Data)
+
+		second := list(first.Meta.NextCursor)
+		assert.NotNil(t, second.Meta)
+		assert.NotEmpty(t, second.Meta.PrevCursor)
+		secondIDs := dsMembershipIDs(second.Data)
+		assert.NotEqual(t, firstIDs, secondIDs)
+
+		back := list(second.Meta.PrevCursor)
+		assert.Equal(t, firstIDs, dsMembershipIDs(back.Data))
+		assert.NotNil(t, back.Meta)
+		assert.False(t, back.Meta.HasPrev)
+		assert.NotEmpty(t, back.Meta.NextCursor)
+
+		again := list(back.Meta.NextCursor)
+		assert.Equal(t, secondIDs, dsMembershipIDs(again.Data))
 	})
 }

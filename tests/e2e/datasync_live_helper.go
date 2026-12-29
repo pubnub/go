@@ -681,6 +681,37 @@ func (s *dsEventSub) close() {
 	s.pn.RemoveListener(s.l)
 }
 
+func dsEntityIDs(data []pubnub.PNEntity) []string {
+	ids := make([]string, len(data))
+	for i, item := range data {
+		ids[i] = item.ID
+	}
+	return ids
+}
+
+func dsRelationshipIDs(data []pubnub.PNRelationship) []string {
+	ids := make([]string, len(data))
+	for i, item := range data {
+		ids[i] = item.ID
+	}
+	return ids
+}
+
+func dsMembershipIDs(data []pubnub.PNDataSyncMembership) []string {
+	ids := make([]string, len(data))
+	for i, item := range data {
+		ids[i] = item.ID
+	}
+	return ids
+}
+
+func assertFirstPagePrevMeta(t *testing.T, meta *pubnub.PNEntityPaginationMeta) {
+	t.Helper()
+	assert.NotNil(t, meta)
+	assert.False(t, meta.HasPrev)
+	assert.Empty(t, meta.PrevCursor)
+}
+
 func waitDSEvent(t *testing.T, events <-chan *pubnub.PNDataSyncEventResult, match func(*pubnub.PNDataSyncEventResult) bool) *pubnub.PNDataSyncEventResult {
 	t.Helper()
 	deadline := time.After(dsEventTimeout)

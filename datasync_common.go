@@ -184,11 +184,24 @@ type PNEntity struct {
 }
 
 // PNEntityPaginationMeta carries the cursor-based pagination metadata returned
-// by list responses. Pagination is currently forward-only: pass NextCursor back
-// as Cursor on the next list call and stop when HasNext is false.
+// by list responses. Pass NextCursor back as Cursor to fetch the next page and
+// stop when HasNext is false. Pass PrevCursor back as Cursor to fetch the
+// previous page and stop when HasPrev is false. The cursor token carries the
+// direction, so both values use the same Cursor setter.
+//
+// HasNext is exact when the page was fetched forward, and HasPrev is exact when
+// the page was fetched backward. The other flag is an estimate based on whether
+// the request sent a cursor, and can be true even when no more results exist in
+// that direction.
+//
+// The first page has an empty PrevCursor and HasPrev false. A missing
+// previous-page field decodes to its zero value. NextCursor and PrevCursor are
+// empty when the server returns null.
 type PNEntityPaginationMeta struct {
 	NextCursor string `json:"next_cursor,omitempty"`
 	HasNext    bool   `json:"has_next"`
+	PrevCursor string `json:"prev_cursor,omitempty"`
+	HasPrev    bool   `json:"has_prev"`
 	Limit      int    `json:"limit,omitempty"`
 }
 
