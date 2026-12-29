@@ -113,7 +113,7 @@ Check each item against the sources. Anything not specified and not derivable fr
 - Backward compatibility: any change to an existing exported signature or behavior
 - PAM and token requirements; event or subscribe impact
 - Test scope: unit tests always; whether e2e tests or example snippets are expected (AGENTS.md: the task defines this)
-- Docs: README or `.ai/knowledge` updates when a stated fact or rule changes
+- Docs: README, `.ai/knowledge`, or an existing example snippet comment, when a stated fact or rule changes
 
 How to ask:
 
@@ -167,7 +167,7 @@ Guidelines from the repository owner. They override SDK conventions when the two
 - New goroutines stop on context cancel and client destroy. Shared maps and listener state stay guarded.
 - Keep the diff scoped to the task: no drive-by refactors, renames, or formatting of untouched code.
 - Do not bump `Version`, edit the changelog, or edit `.pubnub.yml`. Release tooling owns these.
-- Update `README.md` only when the change makes a stated fact or quickstart step false. Update `.ai/knowledge/*` only when the change adds or changes a rule a note states. `go-pr-review` checks both.
+- Update `README.md` only when the change makes a stated fact or quickstart step false. Update `.ai/knowledge/*` only when the change adds or changes a rule a note states. Update an existing example snippet comment when it states a fact the change makes false. `go-pr-review` checks these.
 - Format every changed `.go` file with `gofmt -w <files>` before Step 5. The repository's gofmt hook runs only when the turn ends, which is too late for the review loop.
 
 ## Step 5: Test

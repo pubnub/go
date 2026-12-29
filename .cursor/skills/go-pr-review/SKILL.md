@@ -106,6 +106,8 @@ Check these only when this diff creates the need. Do not request an edit when th
 
 A new endpoint, unexported code, tests, crypto internals, or DataSync does not need a README paragraph unless the README example would then mislead. An edited sample must still compile against the new API and must not put a secret key in client code.
 
+An existing example under `examples/snippets/api/` needs a comment update when this diff makes a fact that comment states false. A sample that still compiles is not enough.
+
 Agent knowledge is `AGENTS.md` and `.ai/knowledge/`:
 
 - `AGENTS.md` — repository map, conventions, test commands, and which knowledge note to read
