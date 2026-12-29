@@ -95,9 +95,17 @@ func (b *setUserBuilder) EntityTtlSec(ttl int) *setUserBuilder {
 }
 
 // IfMatchETag sets the ETag for optimistic concurrency control via the If-Match header.
+// A nonempty value, including "*", makes this PUT replacement-only.
 func (b *setUserBuilder) IfMatchETag(eTag string) *setUserBuilder {
 	b.opts.IfMatchETag = eTag
 	b.opts.setIfMatchETag = true
+	return b
+}
+
+// IfNoneMatchETag sets the If-None-Match header. "*" makes this PUT creation-only.
+func (b *setUserBuilder) IfNoneMatchETag(eTag string) *setUserBuilder {
+	b.opts.IfNoneMatchETag = eTag
+	b.opts.setIfNoneMatchETag = true
 	return b
 }
 
@@ -163,6 +171,8 @@ type setUserOpts struct {
 	setEntityTtlSec    bool
 	IfMatchETag        string
 	setIfMatchETag     bool
+	IfNoneMatchETag    string
+	setIfNoneMatchETag bool
 	QueryParam         map[string]string
 
 	Transport http.RoundTripper
@@ -207,9 +217,7 @@ func (o *setUserOpts) buildHeaders() (map[string]string, error) {
 	headers := map[string]string{
 		"Content-Type": userContentType,
 	}
-	if o.setIfMatchETag {
-		headers["If-Match"] = o.IfMatchETag
-	}
+	applyDataSyncConditionalHeaders(headers, o.IfMatchETag, o.setIfMatchETag, o.IfNoneMatchETag, o.setIfNoneMatchETag)
 	return headers, nil
 }
 

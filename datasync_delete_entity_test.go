@@ -29,6 +29,12 @@ func TestRemoveEntityBuildPathHeaders(t *testing.T) {
 	headers, err = o.opts.buildHeaders()
 	assert.Nil(err)
 	assert.Equal("Dpqr3...", headers["If-Match"])
+
+	o.IfNoneMatchETag("Cxyz1...")
+	headers, err = o.opts.buildHeaders()
+	assert.Nil(err)
+	assert.Equal("Dpqr3...", headers["If-Match"])
+	assert.Equal("Cxyz1...", headers["If-None-Match"])
 }
 
 func TestRemoveEntityHTTPMethodAndOperation(t *testing.T) {

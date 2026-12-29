@@ -25,6 +25,16 @@ func TestGetChannelBuildPathQuery(t *testing.T) {
 	assert.Equal("v1", query.Get("q1"))
 }
 
+func TestGetChannelHeaders(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	o := newGetChannelBuilder(pn).ID("general").IfNoneMatchETag("1")
+	headers, err := o.opts.buildHeaders()
+	assert.Nil(err)
+	assert.Equal("1", headers["If-None-Match"])
+}
+
 func TestGetChannelHTTPMethodAndOperation(t *testing.T) {
 	assert := assert.New(t)
 	pn := NewPubNub(NewDemoConfig())

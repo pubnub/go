@@ -25,6 +25,16 @@ func TestGetUserBuildPathQuery(t *testing.T) {
 	assert.Equal("v1", query.Get("q1"))
 }
 
+func TestGetUserHeaders(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	o := newGetUserBuilder(pn).ID("alice").IfNoneMatchETag("1")
+	headers, err := o.opts.buildHeaders()
+	assert.Nil(err)
+	assert.Equal("1", headers["If-None-Match"])
+}
+
 func TestGetUserHTTPMethodAndOperation(t *testing.T) {
 	assert := assert.New(t)
 	pn := NewPubNub(NewDemoConfig())

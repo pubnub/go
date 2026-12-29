@@ -52,6 +52,11 @@ func TestUpdateUserHeaders(t *testing.T) {
 	assert.Nil(err)
 	assert.Equal(entityPatchContentType, headers["Content-Type"])
 	assert.Equal("1", headers["If-Match"])
+
+	o.IfNoneMatchETag("2")
+	headers, err = o.opts.buildHeaders()
+	assert.Nil(err)
+	assert.Equal("2", headers["If-None-Match"])
 }
 
 func TestUpdateUserHTTPMethodAndOperation(t *testing.T) {

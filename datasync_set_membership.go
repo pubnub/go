@@ -86,9 +86,17 @@ func (b *setMembershipBuilder) Payload(payload map[string]interface{}) *setMembe
 }
 
 // IfMatchETag sets the ETag for optimistic concurrency control via the If-Match header.
+// A nonempty value, including "*", makes this PUT replacement-only.
 func (b *setMembershipBuilder) IfMatchETag(eTag string) *setMembershipBuilder {
 	b.opts.IfMatchETag = eTag
 	b.opts.setIfMatchETag = true
+	return b
+}
+
+// IfNoneMatchETag sets the If-None-Match header. "*" makes this PUT creation-only.
+func (b *setMembershipBuilder) IfNoneMatchETag(eTag string) *setMembershipBuilder {
+	b.opts.IfNoneMatchETag = eTag
+	b.opts.setIfNoneMatchETag = true
 	return b
 }
 
@@ -149,6 +157,8 @@ type setMembershipOpts struct {
 	setPayload               bool
 	IfMatchETag              string
 	setIfMatchETag           bool
+	IfNoneMatchETag          string
+	setIfNoneMatchETag       bool
 	QueryParam               map[string]string
 
 	Transport http.RoundTripper
@@ -190,9 +200,7 @@ func (o *setMembershipOpts) buildHeaders() (map[string]string, error) {
 	headers := map[string]string{
 		"Content-Type": membershipContentType,
 	}
-	if o.setIfMatchETag {
-		headers["If-Match"] = o.IfMatchETag
-	}
+	applyDataSyncConditionalHeaders(headers, o.IfMatchETag, o.setIfMatchETag, o.IfNoneMatchETag, o.setIfNoneMatchETag)
 	return headers, nil
 }
 

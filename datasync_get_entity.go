@@ -30,6 +30,21 @@ func (b *getEntityBuilder) ID(id string) *getEntityBuilder {
 	return b
 }
 
+// IfMatchETag sets the ETag for a conditional read via the If-Match header.
+func (b *getEntityBuilder) IfMatchETag(eTag string) *getEntityBuilder {
+	b.opts.IfMatchETag = eTag
+	b.opts.setIfMatchETag = true
+	return b
+}
+
+// IfNoneMatchETag sets the ETag for a conditional read via the If-None-Match header.
+// A matching live record returns 304 with no body.
+func (b *getEntityBuilder) IfNoneMatchETag(eTag string) *getEntityBuilder {
+	b.opts.IfNoneMatchETag = eTag
+	b.opts.setIfNoneMatchETag = true
+	return b
+}
+
 // QueryParam accepts a map, the keys and values of the map are passed as the query string parameters of the URL called by the API.
 func (b *getEntityBuilder) QueryParam(queryParam map[string]string) *getEntityBuilder {
 	b.opts.QueryParam = queryParam
@@ -64,8 +79,12 @@ func (b *getEntityBuilder) Execute() (*PNEntityResponse, StatusResponse, error) 
 type getEntityOpts struct {
 	endpointOpts
 
-	ID         string
-	QueryParam map[string]string
+	ID                 string
+	IfMatchETag        string
+	setIfMatchETag     bool
+	IfNoneMatchETag    string
+	setIfNoneMatchETag bool
+	QueryParam         map[string]string
 
 	Transport http.RoundTripper
 }
@@ -88,6 +107,12 @@ func (o *getEntityOpts) buildQuery() (*url.Values, error) {
 	q := defaultQuery(o.pubnub.Config.UUID, o.pubnub.telemetryManager)
 	SetQueryParam(q, o.QueryParam)
 	return q, nil
+}
+
+func (o *getEntityOpts) buildHeaders() (map[string]string, error) {
+	headers := map[string]string{}
+	applyDataSyncConditionalHeaders(headers, o.IfMatchETag, o.setIfMatchETag, o.IfNoneMatchETag, o.setIfNoneMatchETag)
+	return headers, nil
 }
 
 func (o *getEntityOpts) httpMethod() string {

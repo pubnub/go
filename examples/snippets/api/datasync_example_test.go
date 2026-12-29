@@ -236,7 +236,7 @@ func Example_getUsersPagination() {
 }
 
 // snippet.set_user_basic_usage
-// Example_setUserBasicUsage demonstrates replacing a DataSync user in full
+// Example_setUserBasicUsage demonstrates creating a missing DataSync user or replacing a live one in full
 func Example_setUserBasicUsage() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key
@@ -551,7 +551,7 @@ func Example_getChannelsPagination() {
 }
 
 // snippet.set_channel_basic_usage
-// Example_setChannelBasicUsage demonstrates replacing a DataSync channel in full
+// Example_setChannelBasicUsage demonstrates creating a missing DataSync channel or replacing a live one in full
 func Example_setChannelBasicUsage() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key
@@ -903,7 +903,7 @@ func Example_getMembershipsPagination() {
 }
 
 // snippet.set_membership_basic_usage
-// Example_setMembershipBasicUsage demonstrates replacing a membership in full
+// Example_setMembershipBasicUsage demonstrates creating a missing membership or replacing a live one in full
 func Example_setMembershipBasicUsage() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key
@@ -1239,7 +1239,7 @@ func Example_getEntitiesPagination() {
 }
 
 // snippet.set_entity_basic_usage
-// Example_setEntityBasicUsage demonstrates replacing an entity in full
+// Example_setEntityBasicUsage demonstrates creating a missing entity or replacing a live one in full
 func Example_setEntityBasicUsage() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key
@@ -1774,7 +1774,7 @@ func Example_getRelationshipsPagination() {
 }
 
 // snippet.set_relationship_basic_usage
-// Example_setRelationshipBasicUsage demonstrates replacing a relationship in full
+// Example_setRelationshipBasicUsage demonstrates creating a missing relationship or replacing a live one in full
 func Example_setRelationshipBasicUsage() {
 	config := pubnub.NewConfigWithUserId(pubnub.UserId("demo-user"))
 	config.SubscribeKey = "demo"     // Replace with your subscribe key

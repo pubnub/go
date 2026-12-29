@@ -10,7 +10,7 @@ Shared endpoint, error, and test rules still apply: [endpoints.md](endpoints.md)
 
 Callers use `pn.DataSync` (`DataSyncService` in `datasync.go`), not methods on `*PubNub`. Five families — Entity, Relationship, User, Channel, Membership — each with a `WithContext` twin.
 
-Verbs: Create, Get, Get-all, Set (PUT), Update (PATCH), Remove.
+Verbs: Create, Get, Head, Get-all, Set (PUT), Update (PATCH), Remove.
 
 Paths, vendor content types, `entitiesDefaultLimit` (20, server range 1–100), and shared helpers live in `datasync_common.go`:
 
@@ -27,7 +27,7 @@ Paths, vendor content types, `entitiesDefaultLimit` (20, server range 1–100), 
 
 ## Set, update, and concurrency
 
-Set is a full replacement of the mutable fields. Without `IfMatchETag`, the server creates a missing record (201) or replaces a live one (200). A nonempty `If-Match`, including `*`, stays update-only.
+Set is a full replacement of the mutable fields. Without a conditional header, the server creates a missing record (201) or replaces a live one (200). A nonempty `If-Match`, including `*`, stays replacement-only. `IfNoneMatchETag("*")` makes the PUT creation-only.
 
 On entity, user, and channel PUT, `entityClass` and `entityClassLevel` are sent only when `EntityClass` or `EntityClassLevel` is non-empty. Omitting them makes no class assertion. A missing generic entity is created only when `entityClass` is present. A missing user or channel with neither field is created as Global User or Global Channel. On replacement, a supplied class or level must match the stored identity; a mismatch is rejected with HTTP 400.
 
@@ -39,7 +39,9 @@ Relationship PUT sends `relationshipClass`, `entityAId`, and `entityBId` only wh
 
 Update is RFC 6902 JSON Patch (`application/json-patch+json`). Builders expose `Operations` plus `Add`, `Remove`, `Replace`, `Move`, `Copy`, and `Test`. `PNJSONPatchOperation.MarshalJSON` always emits `value` for add, replace, and test, including JSON null.
 
-Set, Update, and Remove send `If-Match` only when `IfMatchETag` was called (`setIfMatchETag`).
+Single-record Get, Head, Set, Update, and Remove send `If-Match` only when `IfMatchETag` was called (`setIfMatchETag`) and `If-None-Match` only when `IfNoneMatchETag` was called (`setIfNoneMatchETag`). Both headers can be set on the same request. Get and Head treat HTTP 304 as success and skip body parsing. Head uses the same item path as Get and returns an empty response. A membership Get or Head with a non-empty `include` query follows the server: that read does not return 304.
+
+HTTP 200 and 201 are successful PUT outcomes. HTTP 412 stays `PNPreconditionFailedCategory` (`DS-0300`). HTTP 422 (`DS-0601`) stays a server error. The SDK does not retry DataSync requests, including failed preconditions.
 
 ## Lists
 

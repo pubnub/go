@@ -162,6 +162,8 @@ func executeRequest(opts endpoint) ([]byte, StatusResponse, error) {
 		}
 
 		req, err = newRequest("PUT", url, body, opts.config().UseHTTP2)
+	} else if opts.httpMethod() == "HEAD" {
+		req, err = newRequest("HEAD", url, nil, opts.config().UseHTTP2)
 	} else {
 		req, err = newRequest("GET", url, nil, opts.config().UseHTTP2)
 	}
@@ -348,7 +350,7 @@ func parseResponse(resp *http.Response, opts endpoint) ([]byte, StatusResponse, 
 		_ = Body.Close()
 	}(resp.Body)
 
-	if (resp.StatusCode != 200) && (resp.StatusCode != 201) && (resp.StatusCode != 204) {
+	if (resp.StatusCode != 200) && (resp.StatusCode != 201) && (resp.StatusCode != 204) && (resp.StatusCode != 304) {
 		// Errors like 400, 403, 500
 		// Read body once for both error creation and logging
 		bodyBytes, _ := io.ReadAll(resp.Body)

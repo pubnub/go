@@ -78,6 +78,21 @@ func conflictingDataSyncFilters(filterFast, filter string) bool {
 	return filterFast != "" && filter != ""
 }
 
+// applyDataSyncConditionalHeaders writes If-Match and If-None-Match when the
+// corresponding setter was called. Both headers can be present on one request.
+func applyDataSyncConditionalHeaders(headers map[string]string, ifMatch string, setIfMatch bool, ifNoneMatch string, setIfNoneMatch bool) {
+	if setIfMatch {
+		headers["If-Match"] = ifMatch
+	}
+	if setIfNoneMatch {
+		headers["If-None-Match"] = ifNoneMatch
+	}
+}
+
+func dataSyncNotModified(status StatusResponse) bool {
+	return status.StatusCode == 304
+}
+
 // marshalDataSyncSetBody encodes a Set (PUT) envelope. Payload is omitted when
 // the setter was never called or was called with nil (REST PUT resets omitted
 // writable fields to their default). An explicit empty map is sent as {}.

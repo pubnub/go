@@ -273,6 +273,8 @@ func telemetryEndpointNameForOperation(t OperationType) string {
 	case PNUpdateEntityOperation:
 		fallthrough
 	case PNRemoveEntityOperation:
+		fallthrough
+	case PNHeadEntityOperation:
 		endpoint = "ent"
 		break
 	case PNCreateRelationshipOperation:
@@ -286,6 +288,8 @@ func telemetryEndpointNameForOperation(t OperationType) string {
 	case PNUpdateRelationshipOperation:
 		fallthrough
 	case PNRemoveRelationshipOperation:
+		fallthrough
+	case PNHeadRelationshipOperation:
 		endpoint = "rel"
 		break
 	case PNCreateDataSyncUserOperation:
@@ -299,6 +303,8 @@ func telemetryEndpointNameForOperation(t OperationType) string {
 	case PNUpdateDataSyncUserOperation:
 		fallthrough
 	case PNRemoveDataSyncUserOperation:
+		fallthrough
+	case PNHeadDataSyncUserOperation:
 		endpoint = "usr"
 		break
 	case PNCreateDataSyncChannelOperation:
@@ -312,6 +318,8 @@ func telemetryEndpointNameForOperation(t OperationType) string {
 	case PNUpdateDataSyncChannelOperation:
 		fallthrough
 	case PNRemoveDataSyncChannelOperation:
+		fallthrough
+	case PNHeadDataSyncChannelOperation:
 		endpoint = "chn"
 		break
 	case PNCreateDataSyncMembershipOperation:
@@ -325,6 +333,8 @@ func telemetryEndpointNameForOperation(t OperationType) string {
 	case PNUpdateDataSyncMembershipOperation:
 		fallthrough
 	case PNRemoveDataSyncMembershipOperation:
+		fallthrough
+	case PNHeadDataSyncMembershipOperation:
 		endpoint = "mem"
 		break
 	default:

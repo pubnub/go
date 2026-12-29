@@ -13,7 +13,7 @@ Required / commonly overridden methods:
 - `buildQuery() (*url.Values, error)`
 - `buildBody() ([]byte, error)` when the request has a body
 - `buildHeaders() (map[string]string, error)` when non-default headers are needed
-- `httpMethod() string` — defaults to `"GET"` on `endpointOpts`; override for `POST`, `POSTFORM`, `PUT`, `PATCH`, `DELETE`
+- `httpMethod() string` — defaults to `"GET"` on `endpointOpts`; override for `POST`, `POSTFORM`, `PUT`, `PATCH`, `DELETE`, `HEAD`. `executeRequest` in `request.go` sends only those methods; any other value, including a new `HEAD` override with no matching branch, goes out as `GET`.
 - `operationType() OperationType`
 
 Typical shape (see any existing endpoint file):

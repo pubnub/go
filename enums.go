@@ -481,6 +481,16 @@ const (
 	PNUpdateDataSyncMembershipOperation
 	// PNRemoveDataSyncMembershipOperation is the enum used for the Remove Membership operation in the DataSync Memberships API.
 	PNRemoveDataSyncMembershipOperation
+	// PNHeadEntityOperation is the enum used for the Head Entity operation in the Entities API.
+	PNHeadEntityOperation
+	// PNHeadRelationshipOperation is the enum used for the Head Relationship operation.
+	PNHeadRelationshipOperation
+	// PNHeadDataSyncUserOperation is the enum used for the Head User operation in the DataSync Users API.
+	PNHeadDataSyncUserOperation
+	// PNHeadDataSyncChannelOperation is the enum used for the Head Channel operation in the DataSync Channels API.
+	PNHeadDataSyncChannelOperation
+	// PNHeadDataSyncMembershipOperation is the enum used for the Head Membership operation in the DataSync Memberships API.
+	PNHeadDataSyncMembershipOperation
 )
 
 const (
@@ -861,6 +871,16 @@ func (t OperationType) String() string {
 		return "Update DataSync Membership"
 	case PNRemoveDataSyncMembershipOperation:
 		return "Remove DataSync Membership"
+	case PNHeadEntityOperation:
+		return "Head Entity"
+	case PNHeadRelationshipOperation:
+		return "Head Relationship"
+	case PNHeadDataSyncUserOperation:
+		return "Head DataSync User"
+	case PNHeadDataSyncChannelOperation:
+		return "Head DataSync Channel"
+	case PNHeadDataSyncMembershipOperation:
+		return "Head DataSync Membership"
 	default:
 		return "No Category Matched"
 	}

@@ -85,6 +85,11 @@ func TestSetChannelHeaders(t *testing.T) {
 	assert.Nil(err)
 	assert.Equal(channelContentType, headers["Content-Type"])
 	assert.Equal("1", headers["If-Match"])
+
+	o.IfNoneMatchETag("*")
+	headers, err = o.opts.buildHeaders()
+	assert.Nil(err)
+	assert.Equal("*", headers["If-None-Match"])
 }
 
 func TestSetChannelHTTPMethodAndOperation(t *testing.T) {

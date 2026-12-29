@@ -26,6 +26,16 @@ func (d *DataSyncService) GetEntityWithContext(ctx Context) *getEntityBuilder {
 	return newGetEntityBuilderWithContext(d.pn, ctx)
 }
 
+// HeadEntity checks a single generic entity by its identifier without returning the body.
+func (d *DataSyncService) HeadEntity() *headEntityBuilder {
+	return newHeadEntityBuilder(d.pn)
+}
+
+// HeadEntityWithContext checks a single generic entity by its identifier without returning the body.
+func (d *DataSyncService) HeadEntityWithContext(ctx Context) *headEntityBuilder {
+	return newHeadEntityBuilderWithContext(d.pn, ctx)
+}
+
 // GetEntities returns a paginated list of generic entities of a given class.
 func (d *DataSyncService) GetEntities() *getEntitiesBuilder {
 	return newGetEntitiesBuilder(d.pn)
@@ -36,12 +46,12 @@ func (d *DataSyncService) GetEntitiesWithContext(ctx Context) *getEntitiesBuilde
 	return newGetEntitiesBuilderWithContext(d.pn, ctx)
 }
 
-// SetEntity fully replaces the mutable fields of an existing entity (PUT).
+// SetEntity creates a missing entity or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetEntity() *setEntityBuilder {
 	return newSetEntityBuilder(d.pn)
 }
 
-// SetEntityWithContext fully replaces the mutable fields of an existing entity (PUT).
+// SetEntityWithContext creates a missing entity or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetEntityWithContext(ctx Context) *setEntityBuilder {
 	return newSetEntityBuilderWithContext(d.pn, ctx)
 }
@@ -86,6 +96,16 @@ func (d *DataSyncService) GetRelationshipWithContext(ctx Context) *getRelationsh
 	return newGetRelationshipBuilderWithContext(d.pn, ctx)
 }
 
+// HeadRelationship checks a single relationship by its identifier without returning the body.
+func (d *DataSyncService) HeadRelationship() *headRelationshipBuilder {
+	return newHeadRelationshipBuilder(d.pn)
+}
+
+// HeadRelationshipWithContext checks a single relationship by its identifier without returning the body.
+func (d *DataSyncService) HeadRelationshipWithContext(ctx Context) *headRelationshipBuilder {
+	return newHeadRelationshipBuilderWithContext(d.pn, ctx)
+}
+
 // GetRelationships returns a paginated list of relationships of a given class.
 func (d *DataSyncService) GetRelationships() *getRelationshipsBuilder {
 	return newGetRelationshipsBuilder(d.pn)
@@ -96,12 +116,12 @@ func (d *DataSyncService) GetRelationshipsWithContext(ctx Context) *getRelations
 	return newGetRelationshipsBuilderWithContext(d.pn, ctx)
 }
 
-// SetRelationship fully replaces the mutable fields of an existing relationship (PUT).
+// SetRelationship creates a missing relationship or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetRelationship() *setRelationshipBuilder {
 	return newSetRelationshipBuilder(d.pn)
 }
 
-// SetRelationshipWithContext fully replaces the mutable fields of an existing relationship (PUT).
+// SetRelationshipWithContext creates a missing relationship or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetRelationshipWithContext(ctx Context) *setRelationshipBuilder {
 	return newSetRelationshipBuilderWithContext(d.pn, ctx)
 }
@@ -146,6 +166,16 @@ func (d *DataSyncService) GetUserWithContext(ctx Context) *getUserBuilder {
 	return newGetUserBuilderWithContext(d.pn, ctx)
 }
 
+// HeadUser checks a single user profile by its identifier without returning the body.
+func (d *DataSyncService) HeadUser() *headUserBuilder {
+	return newHeadUserBuilder(d.pn)
+}
+
+// HeadUserWithContext checks a single user profile by its identifier without returning the body.
+func (d *DataSyncService) HeadUserWithContext(ctx Context) *headUserBuilder {
+	return newHeadUserBuilderWithContext(d.pn, ctx)
+}
+
 // GetUsers returns a paginated list of user profiles.
 func (d *DataSyncService) GetUsers() *getUsersBuilder {
 	return newGetUsersBuilder(d.pn)
@@ -156,12 +186,12 @@ func (d *DataSyncService) GetUsersWithContext(ctx Context) *getUsersBuilder {
 	return newGetUsersBuilderWithContext(d.pn, ctx)
 }
 
-// SetUser fully replaces the mutable fields of an existing user (PUT).
+// SetUser creates a missing user or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetUser() *setUserBuilder {
 	return newSetUserBuilder(d.pn)
 }
 
-// SetUserWithContext fully replaces the mutable fields of an existing user (PUT).
+// SetUserWithContext creates a missing user or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetUserWithContext(ctx Context) *setUserBuilder {
 	return newSetUserBuilderWithContext(d.pn, ctx)
 }
@@ -206,6 +236,16 @@ func (d *DataSyncService) GetChannelWithContext(ctx Context) *getChannelBuilder 
 	return newGetChannelBuilderWithContext(d.pn, ctx)
 }
 
+// HeadChannel checks a single channel record by its identifier without returning the body.
+func (d *DataSyncService) HeadChannel() *headChannelBuilder {
+	return newHeadChannelBuilder(d.pn)
+}
+
+// HeadChannelWithContext checks a single channel record by its identifier without returning the body.
+func (d *DataSyncService) HeadChannelWithContext(ctx Context) *headChannelBuilder {
+	return newHeadChannelBuilderWithContext(d.pn, ctx)
+}
+
 // GetChannels returns a paginated list of channel records.
 func (d *DataSyncService) GetChannels() *getChannelsBuilder {
 	return newGetChannelsBuilder(d.pn)
@@ -216,12 +256,12 @@ func (d *DataSyncService) GetChannelsWithContext(ctx Context) *getChannelsBuilde
 	return newGetChannelsBuilderWithContext(d.pn, ctx)
 }
 
-// SetChannel fully replaces the mutable fields of an existing channel (PUT).
+// SetChannel creates a missing channel or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetChannel() *setChannelBuilder {
 	return newSetChannelBuilder(d.pn)
 }
 
-// SetChannelWithContext fully replaces the mutable fields of an existing channel (PUT).
+// SetChannelWithContext creates a missing channel or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetChannelWithContext(ctx Context) *setChannelBuilder {
 	return newSetChannelBuilderWithContext(d.pn, ctx)
 }
@@ -266,6 +306,16 @@ func (d *DataSyncService) GetMembershipWithContext(ctx Context) *getMembershipBu
 	return newGetMembershipBuilderWithContext(d.pn, ctx)
 }
 
+// HeadMembership checks a single membership by its identifier without returning the body.
+func (d *DataSyncService) HeadMembership() *headMembershipBuilder {
+	return newHeadMembershipBuilder(d.pn)
+}
+
+// HeadMembershipWithContext checks a single membership by its identifier without returning the body.
+func (d *DataSyncService) HeadMembershipWithContext(ctx Context) *headMembershipBuilder {
+	return newHeadMembershipBuilderWithContext(d.pn, ctx)
+}
+
 // GetMemberships returns a paginated list of memberships.
 func (d *DataSyncService) GetMemberships() *getMembershipsBuilder {
 	return newGetMembershipsBuilder(d.pn)
@@ -276,12 +326,12 @@ func (d *DataSyncService) GetMembershipsWithContext(ctx Context) *getMemberships
 	return newGetMembershipsBuilderWithContext(d.pn, ctx)
 }
 
-// SetMembership fully replaces the mutable fields of an existing membership (PUT).
+// SetMembership creates a missing membership or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetMembership() *setMembershipBuilder {
 	return newSetMembershipBuilder(d.pn)
 }
 
-// SetMembershipWithContext fully replaces the mutable fields of an existing membership (PUT).
+// SetMembershipWithContext creates a missing membership or fully replaces the mutable fields of a live one (PUT).
 func (d *DataSyncService) SetMembershipWithContext(ctx Context) *setMembershipBuilder {
 	return newSetMembershipBuilderWithContext(d.pn, ctx)
 }

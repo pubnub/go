@@ -30,6 +30,21 @@ func (b *getMembershipBuilder) ID(id string) *getMembershipBuilder {
 	return b
 }
 
+// IfMatchETag sets the ETag for a conditional read via the If-Match header.
+func (b *getMembershipBuilder) IfMatchETag(eTag string) *getMembershipBuilder {
+	b.opts.IfMatchETag = eTag
+	b.opts.setIfMatchETag = true
+	return b
+}
+
+// IfNoneMatchETag sets the ETag for a conditional read via the If-None-Match header.
+// A matching live record returns 304 with no body, unless include is non-empty.
+func (b *getMembershipBuilder) IfNoneMatchETag(eTag string) *getMembershipBuilder {
+	b.opts.IfNoneMatchETag = eTag
+	b.opts.setIfNoneMatchETag = true
+	return b
+}
+
 // QueryParam accepts a map, the keys and values of the map are passed as the query string parameters of the URL called by the API.
 func (b *getMembershipBuilder) QueryParam(queryParam map[string]string) *getMembershipBuilder {
 	b.opts.QueryParam = queryParam
@@ -64,8 +79,12 @@ func (b *getMembershipBuilder) Execute() (*PNDataSyncMembershipResponse, StatusR
 type getMembershipOpts struct {
 	endpointOpts
 
-	ID         string
-	QueryParam map[string]string
+	ID                 string
+	IfMatchETag        string
+	setIfMatchETag     bool
+	IfNoneMatchETag    string
+	setIfNoneMatchETag bool
+	QueryParam         map[string]string
 
 	Transport http.RoundTripper
 }
@@ -88,6 +107,12 @@ func (o *getMembershipOpts) buildQuery() (*url.Values, error) {
 	q := defaultQuery(o.pubnub.Config.UUID, o.pubnub.telemetryManager)
 	SetQueryParam(q, o.QueryParam)
 	return q, nil
+}
+
+func (o *getMembershipOpts) buildHeaders() (map[string]string, error) {
+	headers := map[string]string{}
+	applyDataSyncConditionalHeaders(headers, o.IfMatchETag, o.setIfMatchETag, o.IfNoneMatchETag, o.setIfNoneMatchETag)
+	return headers, nil
 }
 
 func (o *getMembershipOpts) httpMethod() string {

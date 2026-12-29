@@ -221,6 +221,9 @@ func newPNEntityResponse(jsonBytes []byte, status StatusResponse,
 	operation OperationType, pn *PubNub) (*PNEntityResponse, StatusResponse, error) {
 
 	resp := &PNEntityResponse{}
+	if dataSyncNotModified(status) {
+		return resp, status, nil
+	}
 
 	err := json.Unmarshal(jsonBytes, &resp)
 	if err != nil {

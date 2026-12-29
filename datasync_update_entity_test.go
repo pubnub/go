@@ -127,6 +127,12 @@ func TestUpdateEntityHeaders(t *testing.T) {
 	headers, err = o.opts.buildHeaders()
 	assert.Nil(err)
 	assert.Equal("BfklQ...", headers["If-Match"])
+
+	o.IfNoneMatchETag("Cxyz1...")
+	headers, err = o.opts.buildHeaders()
+	assert.Nil(err)
+	assert.Equal("BfklQ...", headers["If-Match"])
+	assert.Equal("Cxyz1...", headers["If-None-Match"])
 }
 
 func TestUpdateEntityHTTPMethodAndOperation(t *testing.T) {
