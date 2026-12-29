@@ -56,10 +56,41 @@ const (
 	// caller does not specify one. Valid server range is 1-100. Shared by
 	// Entities, Relationships, Users, Channels and Memberships list endpoints.
 	entitiesDefaultLimit = 20
+
+	// dataSyncMaxEntityTtlSec is the inclusive upper bound for a creation-time
+	// entity TTL override, in seconds (approximately 10 years).
+	dataSyncMaxEntityTtlSec = 315569260
 )
+
+func invalidDataSyncEntityTtlSec(set bool, ttl int) bool {
+	return set && (ttl < 0 || ttl > dataSyncMaxEntityTtlSec)
+}
+
+func dataSyncEntityTtlSecField(set bool, ttl int) *int {
+	if !set {
+		return nil
+	}
+	value := ttl
+	return &value
+}
 
 func conflictingDataSyncFilters(filterFast, filter string) bool {
 	return filterFast != "" && filter != ""
+}
+
+// applyDataSyncConditionalHeaders writes If-Match and If-None-Match when the
+// corresponding setter was called. Both headers can be present on one request.
+func applyDataSyncConditionalHeaders(headers map[string]string, ifMatch string, setIfMatch bool, ifNoneMatch string, setIfNoneMatch bool) {
+	if setIfMatch {
+		headers["If-Match"] = ifMatch
+	}
+	if setIfNoneMatch {
+		headers["If-None-Match"] = ifNoneMatch
+	}
+}
+
+func dataSyncNotModified(status StatusResponse) bool {
+	return status.StatusCode == 304
 }
 
 // marshalDataSyncSetBody encodes a Set (PUT) envelope. Payload is omitted when
@@ -71,14 +102,18 @@ func marshalDataSyncSetBody(versionField string, version int, status string, pay
 
 // marshalDataSyncEntitySetBody encodes a Set (PUT) envelope for an entity, user,
 // or channel. entityClass and entityClassLevel are omitted when empty so a
-// replace makes no class assertion. Payload follows marshalDataSyncSetBody.
-func marshalDataSyncEntitySetBody(version int, entityClass string, entityClassLevel PNEntityClassLevel, status string, payload map[string]interface{}, setPayload bool) ([]byte, error) {
+// replace makes no class assertion. entityTtlSec is omitted unless the setter
+// was called, so an explicit 0 is sent. Payload follows marshalDataSyncSetBody.
+func marshalDataSyncEntitySetBody(version int, entityClass string, entityClassLevel PNEntityClassLevel, status string, payload map[string]interface{}, setPayload bool, entityTtlSec int, setEntityTtlSec bool) ([]byte, error) {
 	fields := map[string]interface{}{}
 	if entityClass != "" {
 		fields["entityClass"] = entityClass
 	}
 	if entityClassLevel != "" {
 		fields["entityClassLevel"] = entityClassLevel
+	}
+	if setEntityTtlSec {
+		fields["entityTtlSec"] = entityTtlSec
 	}
 	return marshalDataSyncSetDocument("entityClassVersion", version, fields, status, payload, setPayload)
 }
@@ -149,11 +184,24 @@ type PNEntity struct {
 }
 
 // PNEntityPaginationMeta carries the cursor-based pagination metadata returned
-// by list responses. Pagination is currently forward-only: pass NextCursor back
-// as Cursor on the next list call and stop when HasNext is false.
+// by list responses. Pass NextCursor back as Cursor to fetch the next page and
+// stop when HasNext is false. Pass PrevCursor back as Cursor to fetch the
+// previous page and stop when HasPrev is false. The cursor token carries the
+// direction, so both values use the same Cursor setter.
+//
+// HasNext is exact when the page was fetched forward, and HasPrev is exact when
+// the page was fetched backward. The other flag is an estimate based on whether
+// the request sent a cursor, and can be true even when no more results exist in
+// that direction.
+//
+// The first page has an empty PrevCursor and HasPrev false. A missing
+// previous-page field decodes to its zero value. NextCursor and PrevCursor are
+// empty when the server returns null.
 type PNEntityPaginationMeta struct {
 	NextCursor string `json:"next_cursor,omitempty"`
 	HasNext    bool   `json:"has_next"`
+	PrevCursor string `json:"prev_cursor,omitempty"`
+	HasPrev    bool   `json:"has_prev"`
 	Limit      int    `json:"limit,omitempty"`
 }
 

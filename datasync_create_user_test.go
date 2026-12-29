@@ -102,3 +102,34 @@ func TestCreateUserExecuteValidationError(t *testing.T) {
 	_, _, err := pn.DataSync.CreateUser().EntityClassVersion(1).Execute()
 	assert.Contains(err.Error(), StrMissingSubKey)
 }
+
+func TestCreateUserTtlSecSerialization(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	unset := newCreateUserBuilder(pn).EntityClassVersion(1)
+	body, err := unset.opts.buildBody()
+	assert.Nil(err)
+	assert.NotContains(string(body), `"entityTtlSec"`)
+
+	withTTL := newCreateUserBuilder(pn).EntityClassVersion(1).EntityTtlSec(86400)
+	body, err = withTTL.opts.buildBody()
+	assert.Nil(err)
+	assert.Contains(string(body), `"entityTtlSec":86400`)
+
+	zero := newCreateUserBuilder(pn).EntityClassVersion(1).EntityTtlSec(0)
+	body, err = zero.opts.buildBody()
+	assert.Nil(err)
+	assert.Contains(string(body), `"entityTtlSec":0`)
+}
+
+func TestCreateUserTtlSecValidate(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+	want := "pubnub/validation: pubnub: Create DataSync User: " + StrInvalidEntityTtlSec
+
+	assert.Nil(newCreateUserBuilder(pn).EntityClassVersion(1).EntityTtlSec(0).opts.validate())
+	assert.Nil(newCreateUserBuilder(pn).EntityClassVersion(1).EntityTtlSec(dataSyncMaxEntityTtlSec).opts.validate())
+	assert.Equal(want, newCreateUserBuilder(pn).EntityClassVersion(1).EntityTtlSec(-1).opts.validate().Error())
+	assert.Equal(want, newCreateUserBuilder(pn).EntityClassVersion(1).EntityTtlSec(dataSyncMaxEntityTtlSec+1).opts.validate().Error())
+}

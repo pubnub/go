@@ -104,7 +104,7 @@ func TestGetEntitiesResponseParsing(t *testing.T) {
 	assert := assert.New(t)
 	pn := NewPubNub(NewDemoConfig())
 
-	jsonBytes := []byte(`{"data":[{"id":"i789","status":"active","entityClass":"user","entityClassVersion":1,"entityClassLevel":"SubKey","eTag":"1","payload":{"custom":"fields"}}],"links":{"self":"/self","next":"/next"},"meta":{"has_next":true,"next_cursor":"TjIw","limit":20}}`)
+	jsonBytes := []byte(`{"data":[{"id":"i789","status":"active","entityClass":"user","entityClassVersion":1,"entityClassLevel":"SubKey","eTag":"1","payload":{"custom":"fields"}}],"links":{"self":"/self","next":"/next"},"meta":{"has_next":true,"next_cursor":"TjIw","has_prev":true,"prev_cursor":"UjEw","limit":20}}`)
 
 	r, _, err := newPNEntitiesResponse(jsonBytes, newGetEntitiesOpts(pn, pn.ctx), StatusResponse{})
 	assert.Nil(err)
@@ -114,6 +114,8 @@ func TestGetEntitiesResponseParsing(t *testing.T) {
 	assert.NotNil(r.Meta)
 	assert.True(r.Meta.HasNext)
 	assert.Equal("TjIw", r.Meta.NextCursor)
+	assert.True(r.Meta.HasPrev)
+	assert.Equal("UjEw", r.Meta.PrevCursor)
 	assert.Equal(20, r.Meta.Limit)
 	assert.NotNil(r.Links)
 	assert.Equal("/next", r.Links.Next)

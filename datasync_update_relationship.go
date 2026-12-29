@@ -80,6 +80,13 @@ func (b *updateRelationshipBuilder) IfMatchETag(eTag string) *updateRelationship
 	return b
 }
 
+// IfNoneMatchETag sets the If-None-Match header for a conditional patch.
+func (b *updateRelationshipBuilder) IfNoneMatchETag(eTag string) *updateRelationshipBuilder {
+	b.opts.IfNoneMatchETag = eTag
+	b.opts.setIfNoneMatchETag = true
+	return b
+}
+
 // QueryParam accepts a map, the keys and values of the map are passed as the query string parameters of the URL called by the API.
 func (b *updateRelationshipBuilder) QueryParam(queryParam map[string]string) *updateRelationshipBuilder {
 	b.opts.QueryParam = queryParam
@@ -115,11 +122,13 @@ func (b *updateRelationshipBuilder) Execute() (*PNRelationshipResponse, StatusRe
 type updateRelationshipOpts struct {
 	endpointOpts
 
-	ID             string
-	Operations     []PNJSONPatchOperation
-	IfMatchETag    string
-	setIfMatchETag bool
-	QueryParam     map[string]string
+	ID                 string
+	Operations         []PNJSONPatchOperation
+	IfMatchETag        string
+	setIfMatchETag     bool
+	IfNoneMatchETag    string
+	setIfNoneMatchETag bool
+	QueryParam         map[string]string
 
 	Transport http.RoundTripper
 }
@@ -160,9 +169,7 @@ func (o *updateRelationshipOpts) buildHeaders() (map[string]string, error) {
 	headers := map[string]string{
 		"Content-Type": entityPatchContentType,
 	}
-	if o.setIfMatchETag {
-		headers["If-Match"] = o.IfMatchETag
-	}
+	applyDataSyncConditionalHeaders(headers, o.IfMatchETag, o.setIfMatchETag, o.IfNoneMatchETag, o.setIfNoneMatchETag)
 	return headers, nil
 }
 

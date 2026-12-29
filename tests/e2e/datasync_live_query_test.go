@@ -137,6 +137,46 @@ func TestDataSyncLiveQuery(t *testing.T) {
 		assert.Len(t, seen, 8)
 	})
 
+	t.Run("EntityBidirectionalPagination", func(t *testing.T) {
+		list := func(cursor string) *pubnub.PNEntitiesResponse {
+			b := h.client.DataSync.GetEntities().
+				EntityClass(dsEntityClass).
+				EntityClassLevel(pubnub.PNEntityClassLevelSubKey).
+				FilterFast(titleLike).
+				Sort([]string{"score"}).
+				Limit(2)
+			if cursor != "" {
+				b = b.Cursor(cursor)
+			}
+			res, status, err := b.Execute()
+			assert.Nil(t, err)
+			assert.Equal(t, 200, status.StatusCode)
+			assert.NotNil(t, res)
+			return res
+		}
+
+		first := list("")
+		assertFirstPagePrevMeta(t, first.Meta)
+		assert.True(t, first.Meta.HasNext)
+		assert.NotEmpty(t, first.Meta.NextCursor)
+		firstIDs := dsEntityIDs(first.Data)
+
+		second := list(first.Meta.NextCursor)
+		assert.NotNil(t, second.Meta)
+		assert.NotEmpty(t, second.Meta.PrevCursor)
+		secondIDs := dsEntityIDs(second.Data)
+		assert.NotEqual(t, firstIDs, secondIDs)
+
+		back := list(second.Meta.PrevCursor)
+		assert.Equal(t, firstIDs, dsEntityIDs(back.Data))
+		assert.NotNil(t, back.Meta)
+		assert.False(t, back.Meta.HasPrev)
+		assert.NotEmpty(t, back.Meta.NextCursor)
+
+		again := list(back.Meta.NextCursor)
+		assert.Equal(t, secondIDs, dsEntityIDs(again.Data))
+	})
+
 	t.Run("FilterFastSimpleAndFull", func(t *testing.T) {
 		tools := waitEntitiesFilterFast(t, h.client, fmt.Sprintf(`category == "tools" && %s`, titleLike), 4)
 		assert.Len(t, tools.Data, 4)
@@ -285,5 +325,45 @@ func TestDataSyncLiveQuery(t *testing.T) {
 			cursor = res.Meta.NextCursor
 		}
 		assert.Equal(t, 1, seen)
+	})
+
+	t.Run("RelationshipBidirectionalPagination", func(t *testing.T) {
+		roleLike := fmt.Sprintf(`role == "%s-owner" || role == "%s-editor" || role == "%s-viewer"`, c.prefix, c.prefix, c.prefix)
+		list := func(cursor string) *pubnub.PNRelationshipsResponse {
+			b := h.client.DataSync.GetRelationships().
+				RelationshipClass(dsRelClass).
+				FilterFast(roleLike).
+				Sort([]string{"weight"}).
+				Limit(2)
+			if cursor != "" {
+				b = b.Cursor(cursor)
+			}
+			res, status, err := b.Execute()
+			assert.Nil(t, err)
+			assert.Equal(t, 200, status.StatusCode)
+			assert.NotNil(t, res)
+			return res
+		}
+
+		first := list("")
+		assertFirstPagePrevMeta(t, first.Meta)
+		assert.True(t, first.Meta.HasNext)
+		assert.NotEmpty(t, first.Meta.NextCursor)
+		firstIDs := dsRelationshipIDs(first.Data)
+
+		second := list(first.Meta.NextCursor)
+		assert.NotNil(t, second.Meta)
+		assert.NotEmpty(t, second.Meta.PrevCursor)
+		secondIDs := dsRelationshipIDs(second.Data)
+		assert.NotEqual(t, firstIDs, secondIDs)
+
+		back := list(second.Meta.PrevCursor)
+		assert.Equal(t, firstIDs, dsRelationshipIDs(back.Data))
+		assert.NotNil(t, back.Meta)
+		assert.False(t, back.Meta.HasPrev)
+		assert.NotEmpty(t, back.Meta.NextCursor)
+
+		again := list(back.Meta.NextCursor)
+		assert.Equal(t, secondIDs, dsRelationshipIDs(again.Data))
 	})
 }

@@ -54,7 +54,7 @@ func (b *getUsersBuilder) EntityClassLevel(level PNEntityClassLevel) *getUsersBu
 	return b
 }
 
-// Cursor sets the pagination token returned from a previous request.
+// Cursor sets the pagination token from Meta.NextCursor or Meta.PrevCursor.
 func (b *getUsersBuilder) Cursor(cursor string) *getUsersBuilder {
 	b.opts.Cursor = cursor
 	return b

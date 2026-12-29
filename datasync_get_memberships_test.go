@@ -105,7 +105,7 @@ func TestGetMembershipsResponseParsing(t *testing.T) {
 	assert := assert.New(t)
 	pn := NewPubNub(NewDemoConfig())
 
-	jsonBytes := []byte(`{"data":[{"id":"m-123","channelId":"general","userId":"alice","relationshipClass":"Membership","relationshipClassVersion":1,"status":"active","eTag":"1","payload":{"role":"moderator"}}],"links":{"self":"/self","next":"/next"},"meta":{"has_next":true,"next_cursor":"TjIw","limit":20}}`)
+	jsonBytes := []byte(`{"data":[{"id":"m-123","channelId":"general","userId":"alice","relationshipClass":"Membership","relationshipClassVersion":1,"status":"active","eTag":"1","payload":{"role":"moderator"}}],"links":{"self":"/self","next":"/next"},"meta":{"has_next":true,"next_cursor":"TjIw","has_prev":true,"prev_cursor":"UjEw","limit":20}}`)
 
 	r, _, err := newPNDataSyncMembershipsResponse(jsonBytes, newGetMembershipsOpts(pn, pn.ctx), StatusResponse{})
 	assert.Nil(err)
@@ -116,6 +116,8 @@ func TestGetMembershipsResponseParsing(t *testing.T) {
 	assert.NotNil(r.Meta)
 	assert.True(r.Meta.HasNext)
 	assert.Equal("TjIw", r.Meta.NextCursor)
+	assert.True(r.Meta.HasPrev)
+	assert.Equal("UjEw", r.Meta.PrevCursor)
 	assert.Equal(20, r.Meta.Limit)
 	assert.NotNil(r.Links)
 	assert.Equal("/next", r.Links.Next)

@@ -54,7 +54,7 @@ func (b *getChannelsBuilder) EntityClassLevel(level PNEntityClassLevel) *getChan
 	return b
 }
 
-// Cursor sets the pagination token returned from a previous request.
+// Cursor sets the pagination token from Meta.NextCursor or Meta.PrevCursor.
 func (b *getChannelsBuilder) Cursor(cursor string) *getChannelsBuilder {
 	b.opts.Cursor = cursor
 	return b

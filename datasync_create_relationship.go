@@ -215,6 +215,9 @@ func newPNRelationshipResponse(jsonBytes []byte, status StatusResponse,
 	operation OperationType, pn *PubNub) (*PNRelationshipResponse, StatusResponse, error) {
 
 	resp := &PNRelationshipResponse{}
+	if dataSyncNotModified(status) {
+		return resp, status, nil
+	}
 
 	err := json.Unmarshal(jsonBytes, &resp)
 	if err != nil {

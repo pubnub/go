@@ -10,7 +10,7 @@ Shared endpoint, error, and test rules still apply: [endpoints.md](endpoints.md)
 
 Callers use `pn.DataSync` (`DataSyncService` in `datasync.go`), not methods on `*PubNub`. Five families — Entity, Relationship, User, Channel, Membership — each with a `WithContext` twin.
 
-Verbs: Create, Get, Get-all, Set (PUT), Update (PATCH), Remove.
+Verbs: Create, Get, Head, Get-all, Set (PUT), Update (PATCH), Remove.
 
 Paths, vendor content types, `entitiesDefaultLimit` (20, server range 1–100), and shared helpers live in `datasync_common.go`:
 
@@ -27,9 +27,11 @@ Paths, vendor content types, `entitiesDefaultLimit` (20, server range 1–100), 
 
 ## Set, update, and concurrency
 
-Set is a full replacement of the mutable fields. Without `IfMatchETag`, the server creates a missing record (201) or replaces a live one (200). A nonempty `If-Match`, including `*`, stays update-only.
+Set is a full replacement of the mutable fields. Without a conditional header, the server creates a missing record (201) or replaces a live one (200). A nonempty `If-Match`, including `*`, stays replacement-only. `IfNoneMatchETag("*")` makes the PUT creation-only.
 
 On entity, user, and channel PUT, `entityClass` and `entityClassLevel` are sent only when `EntityClass` or `EntityClassLevel` is non-empty. Omitting them makes no class assertion. A missing generic entity is created only when `entityClass` is present. A missing user or channel with neither field is created as Global User or Global Channel. On replacement, a supplied class or level must match the stored identity; a mismatch is rejected with HTTP 400.
+
+Create and Set for entities, users, and channels accept an optional `EntityTtlSec` setter, sent as `entityTtlSec`. The setter uses a private `setEntityTtlSec` flag so an unset TTL is omitted and an explicit `0` is serialized. Valid values are `0` through `315569260`; other values fail validation with `StrInvalidEntityTtlSec`. The override applies only when the request creates the record. A valid value on PUT replacement is ignored and the original `ExpiresAt` is kept. PATCH builders do not expose TTL. Responses continue to return `ExpiresAt`, not the request TTL.
 
 Relationship PUT sends `relationshipClass`, `entityAId`, and `entityBId` only when those setters are non-empty. All three are required to create a missing relationship. There is no class level. Membership PUT sends `channelId` and `userId` only when those setters are non-empty. Both are required to create a missing membership, and the class is always Global Membership. On replacement, a supplied relationship class, participant, channel, or user must match the stored identity; a mismatch is rejected with HTTP 400. Omitting an identity field makes no assertion.
 
@@ -37,7 +39,9 @@ Relationship PUT sends `relationshipClass`, `entityAId`, and `entityBId` only wh
 
 Update is RFC 6902 JSON Patch (`application/json-patch+json`). Builders expose `Operations` plus `Add`, `Remove`, `Replace`, `Move`, `Copy`, and `Test`. `PNJSONPatchOperation.MarshalJSON` always emits `value` for add, replace, and test, including JSON null.
 
-Set, Update, and Remove send `If-Match` only when `IfMatchETag` was called (`setIfMatchETag`).
+Single-record Get, Head, Set, Update, and Remove send `If-Match` only when `IfMatchETag` was called (`setIfMatchETag`) and `If-None-Match` only when `IfNoneMatchETag` was called (`setIfNoneMatchETag`). Both headers can be set on the same request. Get and Head treat HTTP 304 as success and skip body parsing. Head uses the same item path as Get and returns an empty response. A membership Get or Head with a non-empty `include` query follows the server: that read does not return 304.
+
+HTTP 200 and 201 are successful PUT outcomes. HTTP 412 stays `PNPreconditionFailedCategory` (`DS-0300`). HTTP 422 (`DS-0601`) stays a server error. The SDK does not retry DataSync requests, including failed preconditions.
 
 ## Lists
 
@@ -45,7 +49,7 @@ List calls require the class name. Class version is sent only when its setter wa
 
 `FilterFast` (query `filter_fast`, strongly consistent, fewer conditions) and `Filter` (query `filter`, eventually consistent, richer expressions) cannot both be set. Validation uses `StrExclusiveDataSyncFilter`. `filter`, `filter_fast`, and `sort` are URL-encoded in `buildURL`.
 
-Pagination is a forward-only cursor: pass `Meta.NextCursor` back as `Cursor` and stop when `HasNext` is false.
+Pagination is bidirectional. Pass `Meta.NextCursor` back as `Cursor` and stop when `HasNext` is false. Pass `Meta.PrevCursor` back as `Cursor` and stop when `HasPrev` is false. The cursor token carries the direction. `HasNext` is exact when paging forward and `HasPrev` is exact when paging back; the other flag is an estimate based on whether the request sent a cursor. The first page has an empty `PrevCursor` and `HasPrev` false. Missing previous-page fields decode to zero values.
 
 `EntityClassLevel` disambiguates classes that share a name: `PNEntityClassLevelGlobal` (`"Global"`) or `PNEntityClassLevelSubKey` (`"SubKey"`).
 

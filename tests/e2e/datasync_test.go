@@ -101,6 +101,8 @@ func TestEntitiesListStubbed(t *testing.T) {
 	assert.NotNil(res.Meta)
 	assert.True(res.Meta.HasNext)
 	assert.Equal("TjIw", res.Meta.NextCursor)
+	assert.False(res.Meta.HasPrev)
+	assert.Equal("", res.Meta.PrevCursor)
 }
 
 func TestEntitiesSetStubbed(t *testing.T) {
@@ -276,6 +278,8 @@ func TestRelationshipsListStubbed(t *testing.T) {
 	assert.NotNil(res.Meta)
 	assert.True(res.Meta.HasNext)
 	assert.Equal("TjIw", res.Meta.NextCursor)
+	assert.False(res.Meta.HasPrev)
+	assert.Equal("", res.Meta.PrevCursor)
 }
 
 func TestRelationshipsSetStubbed(t *testing.T) {
@@ -444,6 +448,8 @@ func TestUsersListStubbed(t *testing.T) {
 	assert.NotNil(res.Meta)
 	assert.True(res.Meta.HasNext)
 	assert.Equal("TjIw", res.Meta.NextCursor)
+	assert.False(res.Meta.HasPrev)
+	assert.Equal("", res.Meta.PrevCursor)
 }
 
 func TestUsersSetStubbed(t *testing.T) {
@@ -609,6 +615,8 @@ func TestChannelsListStubbed(t *testing.T) {
 	assert.NotNil(res.Meta)
 	assert.True(res.Meta.HasNext)
 	assert.Equal("TjIw", res.Meta.NextCursor)
+	assert.False(res.Meta.HasPrev)
+	assert.Equal("", res.Meta.PrevCursor)
 }
 
 func TestChannelsSetStubbed(t *testing.T) {
@@ -777,6 +785,8 @@ func TestMembershipsListStubbed(t *testing.T) {
 	assert.NotNil(res.Meta)
 	assert.True(res.Meta.HasNext)
 	assert.Equal("TjIw", res.Meta.NextCursor)
+	assert.False(res.Meta.HasPrev)
+	assert.Equal("", res.Meta.PrevCursor)
 }
 
 func TestMembershipsSetStubbed(t *testing.T) {

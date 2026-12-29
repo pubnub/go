@@ -203,6 +203,9 @@ func newPNDataSyncMembershipResponse(jsonBytes []byte, status StatusResponse,
 	operation OperationType, pn *PubNub) (*PNDataSyncMembershipResponse, StatusResponse, error) {
 
 	resp := &PNDataSyncMembershipResponse{}
+	if dataSyncNotModified(status) {
+		return resp, status, nil
+	}
 
 	err := json.Unmarshal(jsonBytes, &resp)
 	if err != nil {

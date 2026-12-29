@@ -46,6 +46,13 @@ func (b *deleteChannelBuilder) IfMatchETag(eTag string) *deleteChannelBuilder {
 	return b
 }
 
+// IfNoneMatchETag sets the If-None-Match header for a conditional delete.
+func (b *deleteChannelBuilder) IfNoneMatchETag(eTag string) *deleteChannelBuilder {
+	b.opts.IfNoneMatchETag = eTag
+	b.opts.setIfNoneMatchETag = true
+	return b
+}
+
 // QueryParam accepts a map, the keys and values of the map are passed as the query string parameters of the URL called by the API.
 func (b *deleteChannelBuilder) QueryParam(queryParam map[string]string) *deleteChannelBuilder {
 	b.opts.QueryParam = queryParam
@@ -80,10 +87,12 @@ func (b *deleteChannelBuilder) Execute() (*PNRemoveChannelResponse, StatusRespon
 type deleteChannelOpts struct {
 	endpointOpts
 
-	ID             string
-	IfMatchETag    string
-	setIfMatchETag bool
-	QueryParam     map[string]string
+	ID                 string
+	IfMatchETag        string
+	setIfMatchETag     bool
+	IfNoneMatchETag    string
+	setIfNoneMatchETag bool
+	QueryParam         map[string]string
 
 	Transport http.RoundTripper
 }
@@ -110,9 +119,7 @@ func (o *deleteChannelOpts) buildQuery() (*url.Values, error) {
 
 func (o *deleteChannelOpts) buildHeaders() (map[string]string, error) {
 	headers := make(map[string]string)
-	if o.setIfMatchETag {
-		headers["If-Match"] = o.IfMatchETag
-	}
+	applyDataSyncConditionalHeaders(headers, o.IfMatchETag, o.setIfMatchETag, o.IfNoneMatchETag, o.setIfNoneMatchETag)
 	return headers, nil
 }
 

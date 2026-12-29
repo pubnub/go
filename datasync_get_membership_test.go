@@ -25,6 +25,17 @@ func TestGetMembershipBuildPathQuery(t *testing.T) {
 	assert.Equal("v1", query.Get("q1"))
 }
 
+func TestGetMembershipHeaders(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	o := newGetMembershipBuilder(pn).ID("m-123").IfMatchETag("1").IfNoneMatchETag("2")
+	headers, err := o.opts.buildHeaders()
+	assert.Nil(err)
+	assert.Equal("1", headers["If-Match"])
+	assert.Equal("2", headers["If-None-Match"])
+}
+
 func TestGetMembershipHTTPMethodAndOperation(t *testing.T) {
 	assert := assert.New(t)
 	pn := NewPubNub(NewDemoConfig())
@@ -43,6 +54,17 @@ func TestGetMembershipValidate(t *testing.T) {
 	pn.Config.SubscribeKey = ""
 	o2 := newGetMembershipBuilder(pn).ID("m-123")
 	assert.Contains(o2.opts.validate().Error(), StrMissingSubKey)
+}
+
+func TestGetMembershipResponseParsingNotModified(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	r, status, err := newPNDataSyncMembershipResponse([]byte(""), StatusResponse{StatusCode: 304}, PNGetDataSyncMembershipOperation, pn)
+	assert.Nil(err)
+	assert.Equal(304, status.StatusCode)
+	assert.NotNil(r)
+	assert.Empty(r.Data.ID)
 }
 
 func TestGetMembershipExecuteValidationError(t *testing.T) {

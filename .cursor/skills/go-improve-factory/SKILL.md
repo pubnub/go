@@ -106,7 +106,7 @@ Use these buckets. An empty bucket is a valid result. Do not fill a bucket becau
 
 - Quality and speed: a sharper step or a better peer rule would have reached the final behavior in fewer rounds
 - Context: a few lines in the owning note would replace a large read or a subagent this run needed. A hook is only for a mechanical tool check the skill already forbids and the run still performed
-- Tests: a behavior class that Step 4 and `testing.md` both omit, which this run shipped untested or which review caught late
+- Tests: a behavior class that Step 5 and `testing.md` both omit, which this run shipped untested or which review caught late
 - Knowledge: a stable rule that was wrong or missing. Not this ticket's path, payload, status code, or field list
 - Else: a standing user preference, or a review-skill blind spot that caused a wrong verdict or a wasted loop
 

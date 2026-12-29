@@ -84,10 +84,28 @@ func (b *setUserBuilder) Payload(payload map[string]interface{}) *setUserBuilder
 	return b
 }
 
+// EntityTtlSec sets the optional creation-time TTL override in seconds.
+// Valid values are 0 through 315569260. Unset uses the entity class TTL.
+// Zero expires the record immediately. The override applies only when this
+// PUT creates a missing record; replacement keeps the original expiration.
+func (b *setUserBuilder) EntityTtlSec(ttl int) *setUserBuilder {
+	b.opts.EntityTtlSec = ttl
+	b.opts.setEntityTtlSec = true
+	return b
+}
+
 // IfMatchETag sets the ETag for optimistic concurrency control via the If-Match header.
+// A nonempty value, including "*", makes this PUT replacement-only.
 func (b *setUserBuilder) IfMatchETag(eTag string) *setUserBuilder {
 	b.opts.IfMatchETag = eTag
 	b.opts.setIfMatchETag = true
+	return b
+}
+
+// IfNoneMatchETag sets the If-None-Match header. "*" makes this PUT creation-only.
+func (b *setUserBuilder) IfNoneMatchETag(eTag string) *setUserBuilder {
+	b.opts.IfNoneMatchETag = eTag
+	b.opts.setIfNoneMatchETag = true
 	return b
 }
 
@@ -121,6 +139,9 @@ func (o *setUserOpts) GetLogParams() map[string]interface{} {
 	if o.Payload != nil {
 		params["Payload"] = fmt.Sprintf("%v", o.Payload)
 	}
+	if o.setEntityTtlSec {
+		params["EntityTtlSec"] = o.EntityTtlSec
+	}
 	return params
 }
 
@@ -146,8 +167,12 @@ type setUserOpts struct {
 	Status             string
 	Payload            map[string]interface{}
 	setPayload         bool
+	EntityTtlSec       int
+	setEntityTtlSec    bool
 	IfMatchETag        string
 	setIfMatchETag     bool
+	IfNoneMatchETag    string
+	setIfNoneMatchETag bool
 	QueryParam         map[string]string
 
 	Transport http.RoundTripper
@@ -163,6 +188,9 @@ func (o *setUserOpts) validate() error {
 	if o.EntityClassVersion < 1 {
 		return newValidationError(o, StrInvalidEntityClassVersion)
 	}
+	if invalidDataSyncEntityTtlSec(o.setEntityTtlSec, o.EntityTtlSec) {
+		return newValidationError(o, StrInvalidEntityTtlSec)
+	}
 	return nil
 }
 
@@ -177,7 +205,7 @@ func (o *setUserOpts) buildQuery() (*url.Values, error) {
 }
 
 func (o *setUserOpts) buildBody() ([]byte, error) {
-	jsonEncBytes, errEnc := marshalDataSyncEntitySetBody(o.EntityClassVersion, o.EntityClass, o.EntityClassLevel, o.Status, o.Payload, o.setPayload)
+	jsonEncBytes, errEnc := marshalDataSyncEntitySetBody(o.EntityClassVersion, o.EntityClass, o.EntityClassLevel, o.Status, o.Payload, o.setPayload, o.EntityTtlSec, o.setEntityTtlSec)
 	if errEnc != nil {
 		o.pubnub.loggerManager.LogError(errEnc, "SetUserSerializationFailed", PNSetDataSyncUserOperation, true)
 		return []byte{}, errEnc
@@ -189,9 +217,7 @@ func (o *setUserOpts) buildHeaders() (map[string]string, error) {
 	headers := map[string]string{
 		"Content-Type": userContentType,
 	}
-	if o.setIfMatchETag {
-		headers["If-Match"] = o.IfMatchETag
-	}
+	applyDataSyncConditionalHeaders(headers, o.IfMatchETag, o.setIfMatchETag, o.IfNoneMatchETag, o.setIfNoneMatchETag)
 	return headers, nil
 }
 

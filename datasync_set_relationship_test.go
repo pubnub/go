@@ -32,6 +32,11 @@ func TestSetRelationshipBuildPathHeadersBody(t *testing.T) {
 	assert.Equal(relationshipContentType, headers["Content-Type"])
 	assert.Equal("1", headers["If-Match"])
 
+	o.IfNoneMatchETag("*")
+	headers, err = o.opts.buildHeaders()
+	assert.Nil(err)
+	assert.Equal("*", headers["If-None-Match"])
+
 	body, err := o.opts.buildBody()
 	assert.Nil(err)
 

@@ -25,6 +25,16 @@ func TestGetRelationshipBuildPath(t *testing.T) {
 	assert.Equal("v1", query.Get("q1"))
 }
 
+func TestGetRelationshipHeaders(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	o := newGetRelationshipBuilder(pn).ID("r-123").IfNoneMatchETag("1")
+	headers, err := o.opts.buildHeaders()
+	assert.Nil(err)
+	assert.Equal("1", headers["If-None-Match"])
+}
+
 func TestGetRelationshipHTTPMethodAndOperation(t *testing.T) {
 	assert := assert.New(t)
 	pn := NewPubNub(NewDemoConfig())
@@ -55,6 +65,17 @@ func TestGetRelationshipResponseParsing(t *testing.T) {
 	assert.Equal("r-123", r.Data.ID)
 	assert.Equal("u123", r.Data.EntityAID)
 	assert.Equal("fields", r.Data.Payload["custom"])
+}
+
+func TestGetRelationshipResponseParsingNotModified(t *testing.T) {
+	assert := assert.New(t)
+	pn := NewPubNub(NewDemoConfig())
+
+	r, status, err := newPNRelationshipResponse([]byte(""), StatusResponse{StatusCode: 304}, PNGetRelationshipOperation, pn)
+	assert.Nil(err)
+	assert.Equal(304, status.StatusCode)
+	assert.NotNil(r)
+	assert.Empty(r.Data.ID)
 }
 
 func TestGetRelationshipExecuteValidationError(t *testing.T) {
