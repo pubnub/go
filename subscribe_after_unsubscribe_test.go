@@ -13,7 +13,8 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// subscribeCursor is where a subscribe request asks to start. Both parts are as in its address.
+// subscribeCursor is where a subscribe request asks to start: its query parameters tt and tr. The
+// client leaves out tt when it is zero.
 type subscribeCursor struct{ timetoken, region string }
 
 var (
@@ -78,8 +79,16 @@ func newSubscribeCursorClient(t *testing.T) (*PubNub, *subscribeCursorServer) {
 	cfg.Origin = strings.TrimPrefix(srv.URL, "http://")
 	cfg.Secure = false
 	pn := NewPubNub(cfg)
-	t.Cleanup(pn.UnsubscribeAll)
+	t.Cleanup(pn.Destroy)
 	return pn, server
+}
+
+// waitForSavedTimetoken returns the timetoken that the client goes on from after its first change of
+// subscriptions. It first asks without a timetoken again, and then goes on from the saved one, with
+// the region of that latest answer.
+func (s *subscribeCursorServer) waitForSavedTimetoken(t *testing.T) string {
+	t.Helper()
+	return s.waitForCursors(t, 4)[3].timetoken
 }
 
 func subscribeToFirst(pn *PubNub) {
@@ -129,7 +138,7 @@ func TestSubscribeAfterUnsubscribingFromEverythingUsesTheTimetokenOfTheApp(t *te
 	pn.UnsubscribeAll()
 	pn.Subscribe().Channels([]string{"first"}).Timetoken(16000000000000000).Execute()
 
-	assert.Equal(t, "16000000000000000", server.waitForCursors(t, 4)[3].timetoken)
+	assert.Equal(t, "16000000000000000", server.waitForSavedTimetoken(t))
 }
 
 func TestUnsubscribeKeepsTheTimetokenWhileAnythingIsSubscribed(t *testing.T) {
@@ -161,7 +170,7 @@ func TestUnsubscribeKeepsTheTimetokenWhileAnythingIsSubscribed(t *testing.T) {
 
 			tc.unsubscribe(pn)
 
-			assert.Equal(t, fromFirstAnswer.timetoken, server.waitForCursors(t, 4)[3].timetoken)
+			assert.Equal(t, fromFirstAnswer.timetoken, server.waitForSavedTimetoken(t))
 		})
 	}
 }
