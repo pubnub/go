@@ -38,6 +38,14 @@ func (m *HeartbeatManager) Destroy() {
 	m.stopHeartbeat(true, true)
 }
 
+// heartbeatInterval returns the configured interval in seconds. The app can change it
+// while the client runs. With 0 or less, no heartbeats are sent.
+func (m *HeartbeatManager) heartbeatInterval() int {
+	m.pubnub.Config.RLock()
+	defer m.pubnub.Config.RUnlock()
+	return m.pubnub.Config.HeartbeatInterval
+}
+
 func (m *HeartbeatManager) nonIndependentHeartbeatLoop() {
 	timeNow := time.Now().Unix()
 
@@ -46,7 +54,7 @@ func (m *HeartbeatManager) nonIndependentHeartbeatLoop() {
 	m.pubnub.subscriptionManager.hbDataMutex.RUnlock()
 
 	if reqSentAt > 0 {
-		timediff := int64(m.pubnub.Config.HeartbeatInterval) - (timeNow - reqSentAt)
+		timediff := int64(m.heartbeatInterval()) - (timeNow - reqSentAt)
 		m.pubnub.loggerManager.LogSimple(PNLogLevelDebug, fmt.Sprintf("Heartbeat timediff: %d seconds", timediff), false)
 		m.pubnub.subscriptionManager.hbDataMutex.Lock()
 		m.pubnub.subscriptionManager.requestSentAt = 0
@@ -78,8 +86,14 @@ func (m *HeartbeatManager) nonIndependentHeartbeatLoop() {
 			}()
 			wg.Wait()
 
+			interval := m.heartbeatInterval()
+			if interval <= 0 {
+				// The timer stays stopped.
+				return
+			}
+
 			m.Lock()
-			m.hbTimer = time.NewTicker(time.Duration(m.pubnub.Config.HeartbeatInterval) * time.Second)
+			m.hbTimer = time.NewTicker(time.Duration(interval) * time.Second)
 			m.Unlock()
 		}
 	}
@@ -98,11 +112,16 @@ func (m *HeartbeatManager) readHeartBeatTimer(runIndependentOfSubscribe bool) {
 	HeartbeatLabel:
 		for {
 			m.RLock()
-			timerCh := m.hbTimer.C
+			timer := m.hbTimer
 			m.RUnlock()
 
 			select {
-			case <-timerCh:
+			case <-timer.C:
+				if m.heartbeatInterval() <= 0 {
+					// Stay in the loop, because stopHeartbeat waits until hbDone is read.
+					timer.Stop()
+					continue
+				}
 				if runIndependentOfSubscribe {
 					m.performHeartbeatLoop()
 				} else {
@@ -129,19 +148,16 @@ func (m *HeartbeatManager) startHeartbeatTimer(runIndependentOfSubscribe bool) {
 	m.hbRunning = true
 	m.Unlock()
 
-	m.pubnub.loggerManager.LogSimple(PNLogLevelInfo, fmt.Sprintf("Starting heartbeat timer: interval=%d seconds", m.pubnub.Config.HeartbeatInterval), false)
-	m.pubnub.Config.Lock()
-	presenceTimeout := m.pubnub.Config.PresenceTimeout
-	heartbeatInterval := m.pubnub.Config.HeartbeatInterval
-	m.pubnub.Config.Unlock()
-	if presenceTimeout <= 0 && heartbeatInterval <= 0 {
+	interval := m.heartbeatInterval()
+	m.pubnub.loggerManager.LogSimple(PNLogLevelInfo, fmt.Sprintf("Starting heartbeat timer: interval=%d seconds", interval), false)
+	if interval <= 0 {
 		return
 	}
 
 	m.hbLoopMutex.Lock()
 	m.Lock()
 	m.hbDone = make(chan bool)
-	m.hbTimer = time.NewTicker(time.Duration(m.pubnub.Config.HeartbeatInterval) * time.Second)
+	m.hbTimer = time.NewTicker(time.Duration(interval) * time.Second)
 	m.Unlock()
 
 	if runIndependentOfSubscribe {
