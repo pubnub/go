@@ -1,15 +1,19 @@
 package pubnub
 
 import (
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"net/http"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/pubnub/go/v10/pnerr"
 )
 
 // SubscriptionManager Events:
@@ -346,71 +350,29 @@ func (m *SubscriptionManager) startSubscribeLoop() {
 		if err != nil {
 			m.pubnub.loggerManager.LogError(err, "SubscribeRequestFailed", PNSubscribeOperation, true)
 
-			if strings.Contains(err.Error(), "timeout") || strings.Contains(err.Error(), "request canceled") {
-				m.listenerManager.announceStatus(&PNStatus{
-					Category: PNTimeoutCategory,
-				})
+			category := subscribeFailureCategory(err, opts.Timetoken)
+			m.listenerManager.announceStatus(&PNStatus{Category: category})
+
+			switch category {
+			case PNTimeoutCategory:
 				continue
-			} else {
-
-				if strings.Contains(err.Error(), "context canceled") {
-					pnStatus := &PNStatus{
-						Category: PNCancelledCategory,
-					}
-					m.pubnub.loggerManager.LogSimple(PNLogLevelDebug, "Subscribe context canceled", false)
-					m.listenerManager.announceStatus(pnStatus)
-					break
-				} else if strings.Contains(err.Error(), "Forbidden") ||
-					strings.Contains(err.Error(), "403") {
-					pnStatus := &PNStatus{
-						Category: PNAccessDeniedCategory,
-					}
-					m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Access denied (403)", false)
-					m.listenerManager.announceStatus(pnStatus)
-					m.unsubscribeAll()
-					break
-				} else if strings.Contains(err.Error(), "400") ||
-					strings.Contains(err.Error(), "Bad Request") ||
-					strings.Contains(err.Error(), "pubnub/validation") {
-					pnStatus := &PNStatus{
-						Category: PNBadRequestCategory,
-					}
-					m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Bad request (400)", false)
-					m.listenerManager.announceStatus(pnStatus)
-					m.unsubscribeAll()
-					break
-				} else if strings.Contains(err.Error(), "530") || strings.Contains(err.Error(), "No Stub Matched") {
-					pnStatus := &PNStatus{
-						Category: PNNoStubMatchedCategory,
-					}
-					m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: No stub matched (530)", false)
-					m.listenerManager.announceStatus(pnStatus)
-					m.unsubscribeAll()
-					break
-				} else if opts.Timetoken > 0 &&
-					(strings.Contains(err.Error(), "500") ||
-						strings.Contains(err.Error(), "502") ||
-						strings.Contains(err.Error(), "503") ||
-						strings.Contains(err.Error(), "504") ||
-						strings.Contains(err.Error(), "pubnub/connection")) {
-					pnStatus := &PNStatus{
-						Category: PNDisconnectedUnexpectedlyCategory,
-					}
-					m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Disconnected unexpectedly (5xx)", false)
-					m.listenerManager.announceStatus(pnStatus)
-
-					break
-				} else {
-					pnStatus := &PNStatus{
-						Category: PNUnknownCategory,
-					}
-					m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Unknown error", false)
-					m.listenerManager.announceStatus(pnStatus)
-
-					break
-				}
+			case PNCancelledCategory:
+				m.pubnub.loggerManager.LogSimple(PNLogLevelDebug, "Subscribe context canceled", false)
+			case PNAccessDeniedCategory:
+				m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Access denied (403)", false)
+				m.unsubscribeAll()
+			case PNBadRequestCategory:
+				m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Bad request (400)", false)
+				m.unsubscribeAll()
+			case PNNoStubMatchedCategory:
+				m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: No stub matched (530)", false)
+				m.unsubscribeAll()
+			case PNDisconnectedUnexpectedlyCategory:
+				m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Disconnected unexpectedly (5xx)", false)
+			default:
+				m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Unknown error", false)
 			}
-
+			break
 		}
 
 		m.Lock()
@@ -485,6 +447,70 @@ func (m *SubscriptionManager) startSubscribeLoop() {
 		m.region = envelope.Metadata.Region
 		m.Unlock()
 	}
+}
+
+// subscribeFailureCategory tells what kind of failure ended a subscribe request. It goes by the
+// status of the answer, or by the type of the error when there is none. It never goes by the text
+// of the error, which has the address of the request in it, and so whatever the app calls its
+// users and channels, or the body of the answer.
+func subscribeFailureCategory(err error, timetoken int64) StatusCategory {
+	connectionLost := PNUnknownCategory
+	if timetoken > 0 {
+		connectionLost = PNDisconnectedUnexpectedlyCategory
+	}
+
+	var serverErr *pnerr.ServerError
+	var validationErr *pnerr.ValidationError
+	var connectionErr *pnerr.ConnectionError
+	var parsingErr *pnerr.ResponseParsingError
+
+	switch {
+	case errors.As(err, &serverErr):
+		switch serverErr.StatusCode {
+		case 400:
+			return PNBadRequestCategory
+		case 403:
+			return PNAccessDeniedCategory
+		case 530:
+			return PNNoStubMatchedCategory
+		case 500, 502, 503, 504:
+			return connectionLost
+		}
+	case errors.As(err, &validationErr):
+		return PNBadRequestCategory
+	case errors.As(err, &connectionErr):
+		return transportErrorCategory(connectionErr.OrigError, connectionLost)
+	case errors.As(err, &parsingErr):
+		return transportErrorCategory(parsingErr.OrigError, PNUnknownCategory)
+	}
+	return PNUnknownCategory
+}
+
+// transportErrorCategory recognizes a request that was cancelled or took too long, and returns
+// otherwise for any other error of the HTTP client.
+func transportErrorCategory(err error, otherwise StatusCategory) StatusCategory {
+	switch {
+	case errors.Is(err, context.Canceled):
+		return PNCancelledCategory
+	case isTimeout(err):
+		return PNTimeoutCategory
+	}
+	return otherwise
+}
+
+// isTimeout asks the error and every error that it wraps. A url.Error only passes the question on
+// to the error directly below it, and the transport of the app's own client may have wrapped that.
+func isTimeout(err error) bool {
+	if t, ok := err.(interface{ Timeout() bool }); ok && t.Timeout() {
+		return true
+	}
+	switch e := err.(type) {
+	case interface{ Unwrap() error }:
+		return isTimeout(e.Unwrap())
+	case interface{ Unwrap() []error }:
+		return slices.ContainsFunc(e.Unwrap(), isTimeout)
+	}
+	return false
 }
 
 type subscribeEnvelope struct {
