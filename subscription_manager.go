@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"net/http"
 	"reflect"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -488,17 +489,28 @@ func subscribeFailureCategory(err error, timetoken int64) StatusCategory {
 // transportErrorCategory recognizes a request that was cancelled or took too long, and returns
 // otherwise for any other error of the HTTP client.
 func transportErrorCategory(err error, otherwise StatusCategory) StatusCategory {
-	if errors.Is(err, context.Canceled) {
+	switch {
+	case errors.Is(err, context.Canceled):
 		return PNCancelledCategory
-	}
-	// Each error of the chain is asked, because a url.Error only passes the question on to the
-	// error directly below it, and the transport of the app's own client may have wrapped that.
-	for ; err != nil; err = errors.Unwrap(err) {
-		if t, ok := err.(interface{ Timeout() bool }); ok && t.Timeout() {
-			return PNTimeoutCategory
-		}
+	case isTimeout(err):
+		return PNTimeoutCategory
 	}
 	return otherwise
+}
+
+// isTimeout asks the error and every error that it wraps. A url.Error only passes the question on
+// to the error directly below it, and the transport of the app's own client may have wrapped that.
+func isTimeout(err error) bool {
+	if t, ok := err.(interface{ Timeout() bool }); ok && t.Timeout() {
+		return true
+	}
+	switch e := err.(type) {
+	case interface{ Unwrap() error }:
+		return isTimeout(e.Unwrap())
+	case interface{ Unwrap() []error }:
+		return slices.ContainsFunc(e.Unwrap(), isTimeout)
+	}
+	return false
 }
 
 type subscribeEnvelope struct {

@@ -1,6 +1,7 @@
 package pubnub
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -321,16 +322,23 @@ type roundTripperFunc func(*http.Request) (*http.Response, error)
 func (f roundTripperFunc) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 
 func TestSubscribeTimeoutWrappedByTheTransportOfTheApp(t *testing.T) {
-	s := &failingSubscribe{timetoken: plainTimetoken, userID: "user", channel: "channel"}
-	s.transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
-		if r.URL.Query().Get("tt") == "" {
-			return http.DefaultTransport.RoundTrip(r)
-		}
-		time.Sleep(10 * time.Millisecond)
-		return nil, fmt.Errorf("proxy: %w", os.ErrDeadlineExceeded)
-	})
-	s.start(t)
+	for name, wrapped := range map[string]error{
+		"alone":              fmt.Errorf("proxy: %w", os.ErrDeadlineExceeded),
+		"with another error": fmt.Errorf("%w: %w", errors.New("proxy"), os.ErrDeadlineExceeded),
+	} {
+		t.Run(name, func(t *testing.T) {
+			s := &failingSubscribe{timetoken: plainTimetoken, userID: "user", channel: "channel"}
+			s.transport = roundTripperFunc(func(r *http.Request) (*http.Response, error) {
+				if r.URL.Query().Get("tt") == "" {
+					return http.DefaultTransport.RoundTrip(r)
+				}
+				time.Sleep(10 * time.Millisecond)
+				return nil, wrapped
+			})
+			s.start(t)
 
-	assert.Equal(t, PNTimeoutCategory, s.firstFailure(t))
-	s.assertStillSubscribed(t)
+			assert.Equal(t, PNTimeoutCategory, s.firstFailure(t))
+			s.assertStillSubscribed(t)
+		})
+	}
 }
