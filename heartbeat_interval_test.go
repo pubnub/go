@@ -13,14 +13,14 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-// presenceServer answers subscribe, heartbeat and leave requests, and records them.
-// It holds every subscribe request after the first one of a loop, as PubNub does
-// while there are no messages.
+// presenceServer answers subscribe, heartbeat and leave requests. It records the
+// subscribe requests and counts the heartbeats. It holds every subscribe request after
+// the first one of a loop, as PubNub does while there are no messages.
 type presenceServer struct {
 	*httptest.Server
 	mu         sync.Mutex
 	subscribes []*url.URL
-	heartbeats []*url.URL
+	heartbeats int
 }
 
 func newPresenceServer(t *testing.T) *presenceServer {
@@ -42,7 +42,7 @@ func newPresenceServer(t *testing.T) *presenceServer {
 			_, _ = w.Write([]byte(`{"t":{"t":"16999999999999999","r":1},"m":[]}`))
 		case strings.HasSuffix(r.URL.Path, "/heartbeat"):
 			s.mu.Lock()
-			s.heartbeats = append(s.heartbeats, r.URL)
+			s.heartbeats++
 			s.mu.Unlock()
 			_, _ = w.Write([]byte(`{"status":200,"message":"OK","service":"Presence"}`))
 		default:
@@ -65,7 +65,7 @@ func (s *presenceServer) subscribeRequests() []*url.URL {
 func (s *presenceServer) heartbeatCount() int {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	return len(s.heartbeats)
+	return s.heartbeats
 }
 
 func (s *presenceServer) newClient(configure func(*Config)) *PubNub {
@@ -148,7 +148,7 @@ func TestPresenceConnectedWithoutHeartbeatInterval(t *testing.T) {
 	requireDestroyReturns(t, pn)
 }
 
-func TestHeartbeatsStopWhenIntervalIsCleared(t *testing.T) {
+func TestHeartbeatsStopWhileIntervalIsCleared(t *testing.T) {
 	t.Parallel()
 	for _, tc := range []struct {
 		name  string
@@ -171,6 +171,10 @@ func TestHeartbeatsStopWhenIntervalIsCleared(t *testing.T) {
 
 			assert.Equal(t, sent, server.heartbeatCount())
 			requireSubscribeWorks(t, server, pn)
+
+			pn.Config.SetPresenceTimeoutWithCustomInterval(60, 1)
+			require.Eventually(t, func() bool { return server.heartbeatCount() > sent },
+				3*time.Second, 10*time.Millisecond, "heartbeats did not resume")
 			requireDestroyReturns(t, pn)
 		})
 	}

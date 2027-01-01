@@ -112,14 +112,13 @@ func (m *HeartbeatManager) readHeartBeatTimer(runIndependentOfSubscribe bool) {
 	HeartbeatLabel:
 		for {
 			m.RLock()
-			timer := m.hbTimer
+			timerCh := m.hbTimer.C
 			m.RUnlock()
 
 			select {
-			case <-timer.C:
+			case <-timerCh:
 				if m.heartbeatInterval() <= 0 {
-					// Stay in the loop, because stopHeartbeat waits until hbDone is read.
-					timer.Stop()
+					// Only skip this heartbeat: the app can raise the interval again.
 					continue
 				}
 				if runIndependentOfSubscribe {

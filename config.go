@@ -36,7 +36,7 @@ type Config struct {
 	NonSubscribeRequestTimeout   int                // http.Client.Timeout for non-subscribe requests
 	SubscribeRequestTimeout      int                // http.Client.Timeout for subscribe requests only
 	FileUploadRequestTimeout     int                // http.Client.Timeout File Upload Request only
-	HeartbeatInterval            int                // The frequency of the pings to the server to state that the client is active
+	HeartbeatInterval            int                // The frequency of the pings to the server to state that the client is active. With 0 or less, no pings are sent.
 	PresenceTimeout              int                // The time after which the server will send a timeout for the client
 	MaximumReconnectionRetries   int                // The config sets how many times to retry to reconnect before giving up.
 	MaximumLatencyDataAge        int                // Max time to store the latency data for telemetry
@@ -118,7 +118,8 @@ func (c *Config) checkMinTimeout(timeout int) int {
 
 // SetPresenceTimeoutWithCustomInterval sets the presence timeout and interval.
 // timeout: How long the server will consider the client alive for presence.
-// interval: How often the client will announce itself to server.
+// interval: How often the client will announce itself to server. With 0 or less it sends
+// no heartbeats. The timeout is still sent with subscribe requests.
 func (c *Config) SetPresenceTimeoutWithCustomInterval(
 	timeout, interval int) *Config {
 	timeout = c.checkMinTimeout(timeout)
