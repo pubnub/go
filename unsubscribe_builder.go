@@ -46,5 +46,5 @@ func (o *UnsubscribeOperation) GetLogParams() map[string]interface{} {
 // Execute runs the Unsubscribe request and unsubscribes from the specified channels.
 func (b *unsubscribeBuilder) Execute() {
 	b.pubnub.loggerManager.LogUserInput(PNLogLevelDebug, PNUnsubscribeOperation, b.operation.GetLogParams(), true)
-	b.pubnub.subscriptionManager.adaptUnsubscribe(b.operation)
+	b.pubnub.subscriptionManager.adaptUnsubscribe(b.operation, false)
 }

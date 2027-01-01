@@ -239,8 +239,10 @@ func (m *SubscriptionManager) adaptSubscribe(
 	m.reconnect()
 }
 
+// adaptUnsubscribe drops the saved timetoken when nothing is subscribed any more, unless afterError
+// says that the client unsubscribes by itself. Then the next subscribe goes on from where it was.
 func (m *SubscriptionManager) adaptUnsubscribe(
-	unsubscribeOperation *UnsubscribeOperation) {
+	unsubscribeOperation *UnsubscribeOperation, afterError bool) {
 	m.pubnub.loggerManager.LogSimple(PNLogLevelDebug, fmt.Sprintf("Unsubscribing: channels=%v, groups=%v", unsubscribeOperation.Channels, unsubscribeOperation.ChannelGroups), false)
 	m.stateManager.adaptUnsubscribeOperation(unsubscribeOperation)
 
@@ -286,13 +288,16 @@ func (m *SubscriptionManager) adaptUnsubscribe(
 		}
 	}()
 	m.Lock()
-	if m.stateManager.isEmpty() {
-		m.region = 0
-		m.storedTimetoken = -1
-		m.timetoken = 0
-	} else {
-		m.storedTimetoken = m.timetoken
-		m.timetoken = 0
+	// After an error the cursor stays as it is, and the next subscribe saves it, as for any change.
+	if !afterError {
+		if m.stateManager.isEmpty() {
+			m.region = 0
+			m.storedTimetoken = -1
+			m.timetoken = 0
+		} else {
+			m.storedTimetoken = m.timetoken
+			m.timetoken = 0
+		}
 	}
 	m.Unlock()
 
@@ -367,7 +372,7 @@ func (m *SubscriptionManager) startSubscribeLoop() {
 					}
 					m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Access denied (403)", false)
 					m.listenerManager.announceStatus(pnStatus)
-					m.unsubscribeAll()
+					m.unsubscribeAllAfterError()
 					break
 				} else if strings.Contains(err.Error(), "400") ||
 					strings.Contains(err.Error(), "Bad Request") ||
@@ -377,7 +382,7 @@ func (m *SubscriptionManager) startSubscribeLoop() {
 					}
 					m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: Bad request (400)", false)
 					m.listenerManager.announceStatus(pnStatus)
-					m.unsubscribeAll()
+					m.unsubscribeAllAfterError()
 					break
 				} else if strings.Contains(err.Error(), "530") || strings.Contains(err.Error(), "No Stub Matched") {
 					pnStatus := &PNStatus{
@@ -385,7 +390,7 @@ func (m *SubscriptionManager) startSubscribeLoop() {
 					}
 					m.pubnub.loggerManager.LogSimple(PNLogLevelError, "Subscribe: No stub matched (530)", false)
 					m.listenerManager.announceStatus(pnStatus)
-					m.unsubscribeAll()
+					m.unsubscribeAllAfterError()
 					break
 				} else if opts.Timetoken > 0 &&
 					(strings.Contains(err.Error(), "500") ||
@@ -1622,7 +1627,7 @@ func (m *SubscriptionManager) Disconnect() {
 	m.reconnectionManager.stopHeartbeatTimer()
 
 	m.pubnub.heartbeatManager.stopHeartbeat(false, false)
-	m.unsubscribeAll()
+	m.unsubscribeAllAfterError()
 	m.stopSubscribeLoop()
 
 }
@@ -1649,10 +1654,19 @@ func (m *SubscriptionManager) getSubscribedGroups() []string {
 }
 
 func (m *SubscriptionManager) unsubscribeAll() {
-	m.adaptUnsubscribe(&UnsubscribeOperation{
+	m.adaptUnsubscribe(m.allSubscriptions(), false)
+}
+
+// unsubscribeAllAfterError unsubscribes from everything without the app having asked for it.
+func (m *SubscriptionManager) unsubscribeAllAfterError() {
+	m.adaptUnsubscribe(m.allSubscriptions(), true)
+}
+
+func (m *SubscriptionManager) allSubscriptions() *UnsubscribeOperation {
+	return &UnsubscribeOperation{
 		Channels:      m.stateManager.prepareChannelList(true),
 		ChannelGroups: m.stateManager.prepareGroupList(true),
-	})
+	}
 }
 
 func (m *SubscriptionManager) log(message string) {
