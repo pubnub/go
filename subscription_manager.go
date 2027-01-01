@@ -288,19 +288,16 @@ func (m *SubscriptionManager) adaptUnsubscribe(
 		}
 	}()
 	m.Lock()
-	if afterError {
-		// While the first request is under way, timetoken is 0, and storedTimetoken has the one to keep.
-		if m.timetoken != 0 {
+	// After an error the cursor stays as it is, and the next subscribe saves it, as for any change.
+	if !afterError {
+		if m.stateManager.isEmpty() {
+			m.region = 0
+			m.storedTimetoken = -1
+			m.timetoken = 0
+		} else {
 			m.storedTimetoken = m.timetoken
+			m.timetoken = 0
 		}
-		m.timetoken = 0
-	} else if m.stateManager.isEmpty() {
-		m.region = 0
-		m.storedTimetoken = -1
-		m.timetoken = 0
-	} else {
-		m.storedTimetoken = m.timetoken
-		m.timetoken = 0
 	}
 	m.Unlock()
 
