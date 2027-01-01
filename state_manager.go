@@ -182,8 +182,8 @@ func (m *StateManager) isEmpty() bool {
 	m.RLock()
 	defer m.RUnlock()
 
-	return len(m.channels) != 0 && len(m.presenceChannels) != 0 &&
-		len(m.groups) != 0 && len(m.presenceGroups) != 0
+	return len(m.channels) == 0 && len(m.presenceChannels) == 0 &&
+		len(m.groups) == 0 && len(m.presenceGroups) == 0
 }
 
 func (m *StateManager) hasNonPresenceChannels() bool {
